@@ -24,6 +24,8 @@ export async function downloadPage(id){
   return `<article class="card pad stack"><h1>파일 다운로드</h1><h2>${esc(file.filename)}</h2><p>${bytesLabel(file.bytes)}</p><p>작성자가 공개한 첨부 파일입니다. 저장 후 원하는 앱에서 열 수 있어요.</p><button class="accent" data-action="download-file" data-id="${esc(id)}" data-name="${esc(file.filename)}" data-size="${file.bytes}">파일 저장</button><progress id="downloadProgress" max="1" value="0" aria-label="다운로드 진행률"></progress><p id="downloadStatus" role="status"></p></article>`;
 }
 actions["download-file"]=async b=>{
+  if(navigator.userAgent.includes('KNHAndroid/3.0')){location.href='knh-native://download?id='+encodeURIComponent(b.dataset.id)+'&name='+encodeURIComponent(b.dataset.name);return;}
+
   const status=$("#downloadStatus"),progress=$("#downloadProgress"),parts=[];let writable;
   try{
     if(window.showSaveFilePicker){const handle=await window.showSaveFilePicker({suggestedName:b.dataset.name});writable=await handle.createWritable();}

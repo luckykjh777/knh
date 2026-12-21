@@ -16,7 +16,7 @@ const run=(binary,args,options={})=>{const r=spawnSync(binary,args,{cwd:root,std
 const java=join(jdk,'bin/java.exe'), jar=join(jdk,'bin/jar.exe');
 run(join(buildTools,'aapt2.exe'),['compile','--dir','app/src/main/res','-o',join(build,'resources.zip')]);
 run(join(buildTools,'aapt2.exe'),['link','-o',join(build,'unsigned.apk'),'-I',platform,'--manifest','app/src/main/AndroidManifest.xml','--java',join(build,'generated'),join(build,'resources.zip')]);
-run(join(jdk,'bin/javac.exe'),['-encoding','UTF-8','-source','8','-target','8','-classpath',platform,'-d',join(build,'classes'),'app/src/main/java/org/knhcommunity/app/MainActivity.java']);
+run(join(jdk,'bin/javac.exe'),['-encoding','UTF-8','-source','8','-target','8','-classpath',platform,'-d',join(build,'classes'),...readdirSync(join(root,'app/src/main/java/org/knhcommunity/app')).filter(n=>n.endsWith('.java')).map(n=>'app/src/main/java/org/knhcommunity/app/'+n)]);
 run(jar,['cf',join(build,'classes.jar'),'-C',join(build,'classes'),'.']);
 run(java,['-cp',join(buildTools,'lib/d8.jar'),'com.android.tools.r8.D8','--release','--min-api','26','--lib',platform,'--output',join(build,'dex'),join(build,'classes.jar')]);
 run(jar,['uf',join(build,'unsigned.apk'),'-C',join(build,'dex'),'classes.dex']);
@@ -27,11 +27,11 @@ if(!existsSync(key)){
  writeFileSync(pass,randomBytes(36).toString('base64'),{mode:0o600});
  run(join(jdk,'bin/keytool.exe'),['-genkeypair','-keystore',key,'-storetype','PKCS12','-alias','knh','-keyalg','RSA','-keysize','3072','-validity','10000','-dname','CN=KNH Community, O=KNH, C=KR','-storepass:file',pass,'-keypass:file',pass]);
 }
-const apk=join(release,'KNH-Community-2.0.0-beta.apk');
+const apk=join(release,'KNH-Community-3.0.0-beta.apk');
 run(java,['-jar',join(buildTools,'lib/apksigner.jar'),'sign','--ks',key,'--ks-key-alias','knh','--ks-pass','file:'+pass,'--out',apk,join(build,'aligned.apk')]);
 run(java,['-jar',join(buildTools,'lib/apksigner.jar'),'verify','--verbose',apk]);
 run(join(buildTools,'zipalign.exe'),['-c','4',apk]);
 writeFileSync(apk+'.sha256',createHash('sha256').update(readFileSync(apk)).digest('hex')+'  '+apk.split(/[\\/]/).at(-1)+'\n');
 console.log('Signed APK: '+apk);
 mkdirSync(resolve(root,'../ui/downloads'),{recursive:true});
-copyFileSync(apk,resolve(root,'../ui/downloads/KNH-Community-2.0.0-beta.apk'));
+copyFileSync(apk,resolve(root,'../ui/downloads/KNH-Community-3.0.0-beta.apk'));

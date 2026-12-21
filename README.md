@@ -20,7 +20,7 @@ node scripts/social-smoke.mjs
 
 ## Android 앱과 AI 입력
 
-Android 8.0 이상용 Java 네이티브 앱의 소스는 android/에 있습니다. 사진 중심 모바일 피드와 하단 탐색을 사용하며 사이트와 동일한 계정으로 로그인합니다. 네이티브 푸시·백그라운드 수신은 제공하지 않습니다. APK는 ui/downloads/KNH-Community-2.0.0-beta.apk에 있습니다. 빌드와 설치 안내는 android/README.md를 참고하세요.
+Android 8.0 이상용 Java 호스트 + 내부 웹 화면 통합 앱의 소스는 android/에 있습니다. 사진 중심 모바일 피드와 하단 탐색을 사용하며 사이트와 동일한 계정으로 로그인합니다. 네이티브 푸시·백그라운드 수신은 제공하지 않습니다. APK는 ui/downloads/KNH-Community-3.0.0-beta.apk에 있습니다. 빌드와 설치 안내는 android/README.md를 참고하세요.
 
 AI 질문·참고 문서의 고정 글자 제한은 없습니다. 모델 문맥·출력 및 서버 요청 용량 한도는 적용됩니다. RAG는 문서를 분할해 관련 부분을 선별합니다.
 

@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+const dir='android/app/src/main/java/org/knhcommunity/app/';
+const native=readdirSync(dir).filter(n=>n.endsWith('.java')).map(n=>readFileSync(dir+n,'utf8')).join('\n');
+assert.ok(!native.includes('Intent.ACTION_VIEW'),'Server features must stay inside the APK');
+assert.ok(!native.includes('addJavascriptInterface'),'No unscoped JavaScript bridge');
+const full=readFileSync(dir+'FullServiceActivity.java','utf8');
+for(const route of ['/messages','/rooms','/lounge','/boards','/blogs','/videos','/reels','/files','/wiki','/ai','/profile','/saved','/activity','/manage','/sanctions','/rights','/games','/ratings','/notifications','/terms','/privacy','/updates'])assert.ok(full.includes('"'+route+'"'),'Missing native menu: '+route);
+const manifest=readFileSync('android/app/src/main/AndroidManifest.xml','utf8');assert.match(manifest,/FullServiceActivity" android:exported="true"/);assert.match(manifest,/MainActivity" android:exported="false"/);assert.match(manifest,/@drawable\/knh_logo/);assert.match(manifest,/usesCleartextTraffic="false"/);
+const t='.tools/android/',jdk=t+'jdk/'+readdirSync(t+'jdk').find(n=>n.startsWith('jdk'));const tool=t+'build-tools/android-15/lib/apksigner.jar';const certs=['2.0.0','3.0.0'].map(v=>{const r=spawnSync(jdk+'/bin/java.exe',['-jar',tool,'verify','--print-certs','android/releases/KNH-Community-'+v+'-beta.apk'],{encoding:'utf8'});assert.equal(r.status,0);return r.stdout.match(/certificate SHA-256 digest: (\S+)/)[1];});assert.equal(certs[0],certs[1]);console.log('Complete service routes, internal navigation, no JS interface, HTTPS and update signature checks passed.');
