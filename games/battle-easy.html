@@ -1,0 +1,2553 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>인민해방전선 - Class War RTS</title>
+<style>
+:root{
+  --red:#a3231f;
+  --red-deep:#6e1512;
+  --gold:#e0b23c;
+  --gold-bright:#ffd76a;
+  --gem:#5ad1e6;
+  --gem-bright:#a6ecf7;
+  --ink:#120d0a;
+  --paper:#efe6d3;
+  --steel:#3a3530;
+  --ok:#5f9a5a;
+  --bad:#c0392b;
+  --panel:#1a1512;
+  --panel-line:#5c2a20;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{
+  background:
+    radial-gradient(circle at 20% 15%, rgba(163,35,31,0.18), transparent 40%),
+    radial-gradient(circle at 85% 80%, rgba(224,178,60,0.10), transparent 45%),
+    var(--ink);
+  color:var(--paper);
+  font-family:'Trebuchet MS','Malgun Gothic',sans-serif;
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:18px;
+}
+button{font-family:inherit;}
+#app{
+  width:1000px;
+  max-width:100%;
+  background:var(--panel);
+  border:3px solid var(--red-deep);
+  box-shadow:0 0 0 1px var(--gold) inset, 0 20px 50px rgba(0,0,0,0.6);
+  position:relative;
+  overflow:hidden;
+}
+.screen{display:none;}
+.screen.active{display:block;}
+
+/* ---------- shared bits ---------- */
+.brand{
+  display:flex;align-items:center;gap:14px;
+  padding:20px 30px 8px 30px;
+}
+.brand .star{
+  width:44px;height:44px;flex:0 0 auto;
+  background:var(--red);
+  clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+}
+.brand h1{
+  font-size:25px;letter-spacing:1px;color:var(--gold-bright);
+  text-shadow:0 2px 0 rgba(0,0,0,0.4);
+}
+.brand p{color:#c9b98e;font-size:12.5px;margin-top:2px;}
+.hairline{height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:0 30px 16px 30px;opacity:0.5;}
+
+.field{margin:0 auto 14px auto;width:340px;}
+.field label{display:block;font-size:12.5px;color:#d8c79a;margin-bottom:5px;}
+.field input{
+  width:100%;padding:10px 12px;background:#0d0906;border:1px solid var(--panel-line);
+  color:var(--paper);font-size:14px;outline:none;
+}
+.field input:focus{border-color:var(--gold);}
+.form-wrap{padding-bottom:30px;}
+.msg-line{width:340px;margin:0 auto 12px auto;min-height:18px;font-size:12.5px;color:var(--bad);text-align:center;}
+.msg-line.ok{color:var(--ok);}
+
+.btn{
+  cursor:pointer;border:1px solid var(--gold);
+  background:linear-gradient(180deg,#8f1c18 0%,#4a0c0a 100%);
+  color:var(--gold-bright);font-weight:bold;letter-spacing:0.3px;
+  padding:11px 18px;transition:filter .12s, transform .05s;
+}
+.btn:hover{filter:brightness(1.18);}
+.btn:active{transform:translateY(1px);}
+.btn:disabled{opacity:0.35;cursor:not-allowed;filter:none;}
+.btn.wide{width:340px;display:block;margin:0 auto;}
+.btn.ghost{background:transparent;border-color:var(--panel-line);color:#cbb98d;}
+.btn.ghost:hover{border-color:var(--gold);color:var(--gold-bright);}
+.btn.small{padding:6px 10px;font-size:12px;}
+.btn.tiny{padding:4px 8px;font-size:10.5px;}
+.btn.on{background:linear-gradient(180deg,#3f8f3a,#1f5a1c);border-color:#9be08f;color:#eaffe6;}
+.btn.off{background:linear-gradient(180deg,#4a3a2a,#2a1e14);border-color:#8a7550;color:#c9b98e;}
+
+.link-row{text-align:center;font-size:12.5px;color:#a89870;margin-top:14px;}
+.link-row a{color:var(--gold-bright);text-decoration:none;cursor:pointer;border-bottom:1px dotted var(--gold-bright);}
+
+.toast{
+  position:absolute;left:50%;bottom:24px;transform:translateX(-50%);
+  background:#161010;border:1px solid var(--gold);color:var(--gold-bright);
+  padding:10px 18px;font-size:13px;z-index:80;opacity:0;pointer-events:none;
+  transition:opacity .25s, bottom .25s;
+}
+.toast.show{opacity:1;bottom:36px;}
+
+/* ---------- menu screen ---------- */
+#screen-menu .menu-list{width:340px;margin:8px auto 26px auto;display:flex;flex-direction:column;gap:9px;}
+#screen-menu .who{text-align:center;color:#c9b98e;font-size:13px;margin-bottom:6px;}
+#screen-menu .who b{color:var(--gold-bright);}
+
+/* ---------- stage select ---------- */
+#screen-stage-select .layout{display:flex;gap:0;}
+.stage-grid{
+  width:640px;padding:0 20px 20px 30px;
+  display:grid;grid-template-columns:repeat(5,1fr);gap:8px;
+}
+.stage-tile{
+  border:1px solid var(--panel-line);background:#100c0a;padding:8px 6px;
+  text-align:center;cursor:pointer;position:relative;min-height:58px;
+}
+.stage-tile .n{font-size:18px;font-weight:bold;color:var(--gold-bright);}
+.stage-tile .t{font-size:10px;color:#b6a582;margin-top:2px;line-height:1.25;height:26px;overflow:hidden;}
+.stage-tile.locked{cursor:not-allowed;opacity:0.4;}
+.stage-tile.locked .t{visibility:hidden;}
+.stage-tile.locked::after{content:"🔒";position:absolute;top:6px;right:8px;font-size:11px;}
+.stage-tile.cleared{border-color:var(--gold);}
+.stage-tile.selected{background:#2a120f;border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset;}
+.stage-side{width:330px;padding:0 30px 20px 10px;border-left:1px solid var(--panel-line);}
+.stage-side h3{color:var(--gold-bright);font-size:15px;margin-bottom:8px;}
+.stage-side .briefing{font-size:12.5px;line-height:1.6;color:#d3c4a0;min-height:70px;}
+.diff-block{margin-top:14px;}
+.diff-block label{font-size:12px;color:#c9b98e;display:flex;justify-content:space-between;}
+.diff-block input[type=range]{width:100%;margin-top:8px;accent-color:var(--red);}
+.diff-desc{font-size:11px;color:#8f8065;margin-top:4px;}
+
+/* ---------- game screen ---------- */
+#topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  background:#0d0906;border-bottom:1px solid var(--panel-line);
+  padding:7px 14px;font-size:12px;color:#cbb98d;
+}
+#topbar .stagelabel b{color:var(--gold-bright);}
+#topbar .actions{display:flex;gap:8px;}
+
+#resource-bar{
+  height:34px;background:#210706;border-bottom:1px solid var(--red-deep);
+  display:flex;align-items:center;justify-content:space-around;
+  font-weight:bold;font-size:13px;color:var(--gold-bright);
+}
+#resource-bar .gemtxt{color:var(--gem-bright);}
+
+#autobar{
+  height:30px;background:#160e0b;border-bottom:2px solid var(--red-deep);
+  display:flex;align-items:center;justify-content:center;gap:8px;padding:0 8px;
+}
+#autobar .btn{padding:3px 9px;font-size:10.5px;}
+
+#wavebar{
+  height:14px;background:#0d0906;border-bottom:1px solid var(--panel-line);
+  position:relative;overflow:hidden;
+}
+#wavebar .fill{height:100%;width:0%;background:linear-gradient(90deg,var(--red-deep),var(--red));}
+#wavebar .lbl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9.5px;color:#e8d9b0;letter-spacing:0.5px;}
+
+#game-canvas{width:100%;height:460px;display:block;background:#171009;cursor:crosshair;}
+
+#control-panel{
+  display:flex;gap:10px;padding:10px;background:#160f0c;border-top:2px solid var(--red-deep);
+  min-height:172px;
+}
+.panel-box{border:1px solid var(--panel-line);background:#0d0906;padding:8px;}
+#info-box{width:230px;font-size:12px;color:#e6c9a8;}
+#info-box h3{color:var(--gold-bright);font-size:13.5px;margin-bottom:4px;}
+#info-box .hpbar{height:6px;background:#3a1512;margin:4px 0 8px 0;}
+#info-box .hpbar i{display:block;height:100%;background:var(--ok);}
+
+#build-tabs{display:flex;flex-direction:column;gap:6px;width:250px;}
+.tabrow{display:flex;gap:6px;}
+.tabrow .btn{flex:1;font-size:11px;padding:5px 4px;}
+.tabrow .btn.active-tab{background:linear-gradient(180deg,#c02a24,#7a1611);}
+#cmd-grid{flex-grow:1;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:min-content;gap:6px;align-content:start;overflow-y:auto;max-height:150px;}
+.cmd-btn{
+  background:linear-gradient(180deg,#7a1611 0%,#3d0a08 100%);
+  color:var(--gold-bright);border:1px solid var(--gold);
+  cursor:pointer;font-weight:bold;font-size:10px;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  padding:5px 3px;min-height:50px;line-height:1.3;text-align:center;
+  position:relative;
+}
+.cmd-btn small{font-weight:normal;color:#d9c79a;font-size:9px;margin-top:2px;}
+.cmd-btn:hover{filter:brightness(1.2);}
+.cmd-btn:disabled{opacity:0.35;cursor:not-allowed;filter:none;}
+.hotkey-badge{
+  position:absolute;top:2px;right:3px;
+  background:#000;color:var(--gold-bright);
+  font-size:8px;padding:1px 3px;border:1px solid var(--gold);
+  line-height:1.2;
+}
+.queue-panel{width:110px;font-size:10.5px;color:#cbb98d;overflow-y:auto;}
+.queue-panel h4{color:var(--gold-bright);font-size:11px;margin-bottom:4px;}
+.queue-item{margin-bottom:6px;}
+.queue-item .qbar{height:4px;background:#3a1512;margin-top:2px;}
+.queue-item .qbar i{display:block;height:100%;background:var(--gold);}
+
+/* ---------- group bar ---------- */
+#groupbar{
+  height:27px;background:#160e0b;border-bottom:1px solid var(--panel-line);
+  display:flex;align-items:center;gap:5px;padding:0 8px;
+}
+#groupbar .grouplabel{font-size:10.5px;color:#a89870;margin-right:2px;}
+.grpbtn{
+  min-width:26px;padding:2px 6px;font-size:10.5px;
+  background:#0d0906;border:1px solid var(--panel-line);color:#8a7550;cursor:pointer;
+}
+.grpbtn:hover{filter:brightness(1.25);}
+.grpbtn.has-units{border-color:var(--gold);color:var(--gold-bright);background:#241a10;}
+.grouphint{margin-left:auto;font-size:9.5px;color:#7a6a4e;}
+
+/* ---------- modals ---------- */
+.modal-overlay{
+  position:absolute;inset:0;background:rgba(6,4,3,0.86);
+  display:flex;align-items:center;justify-content:center;z-index:60;
+}
+.modal-overlay.hidden{display:none;}
+.modal-card{
+  width:420px;background:var(--panel);border:2px solid var(--gold);padding:26px 30px;text-align:center;
+}
+.modal-card h2{color:var(--gold-bright);font-size:22px;margin-bottom:10px;}
+.modal-card p{color:#d8c79a;font-size:13px;line-height:1.6;margin-bottom:18px;}
+.modal-card .row{display:flex;gap:10px;justify-content:center;}
+.modal-card .stats{font-size:12px;color:#b6a582;margin-bottom:14px;}
+
+::-webkit-scrollbar{width:8px;}
+::-webkit-scrollbar-thumb{background:var(--panel-line);}
+
+/* ---------- achievements ---------- */
+.ach-grid{width:600px;margin:10px auto 26px auto;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+.ach-tile{border:1px solid var(--panel-line);background:#100c0a;padding:12px 14px;opacity:0.4;}
+.ach-tile.unlocked{opacity:1;border-color:var(--gold);}
+.ach-tile .at{font-size:14px;color:var(--gold-bright);font-weight:bold;}
+.ach-tile .ad{font-size:11.5px;color:#b6a582;margin-top:4px;line-height:1.5;}
+.ach-tile .amark{float:right;font-size:16px;}
+
+/* ---------- settings ---------- */
+.toggle-row{
+  width:340px;margin:0 auto 16px auto;display:flex;align-items:center;justify-content:space-between;
+  padding:10px 12px;background:#0d0906;border:1px solid var(--panel-line);
+}
+.toggle-row span{font-size:13px;color:#d8c79a;}
+.toggle-row input[type=checkbox]{width:18px;height:18px;accent-color:var(--red);}
+
+/* ---------- manual (howto) ---------- */
+.manual-wrap{width:640px;margin:0 auto;padding-bottom:24px;}
+.manual-wrap h4{color:var(--gold-bright);font-size:14px;margin:16px 0 6px 0;border-bottom:1px solid var(--panel-line);padding-bottom:4px;}
+.manual-wrap h4:first-child{margin-top:0;}
+.manual-wrap p{font-size:12.5px;line-height:1.85;color:#d8c79a;}
+.manual-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;font-size:12px;color:#cbb98d;margin-top:4px;}
+.manual-grid div{padding:3px 0;border-bottom:1px dotted #3a2620;}
+.manual-grid b{color:var(--gold-bright);}
+
+/* ---------- update note ---------- */
+.update-note{
+  width:340px;margin:0 auto 14px auto;padding:10px 12px;
+  background:#1c1210;border:1px solid var(--gold);font-size:11.5px;
+  color:#e0cfa0;line-height:1.65;
+}
+.update-note b{color:var(--gold-bright);}
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ===================== LOGIN ===================== -->
+  <div id="screen-login" class="screen active">
+    <div class="brand">
+      <div class="star"></div>
+      <div>
+        <h1>인민해방전선</h1>
+        <p>동지, 로그인하여 혁명 지휘를 계속하십시오</p>
+      </div>
+    </div>
+    <div class="hairline"></div>
+    <div class="form-wrap">
+      <div class="field"><label>동지 등록번호 (아이디)</label><input id="login-username" type="text" autocomplete="off"></div>
+      <div class="field"><label>암구호 (비밀번호)</label><input id="login-password" type="password"></div>
+      <div class="msg-line" id="login-msg"></div>
+      <button class="btn wide" id="login-submit">입국 심사 통과 · 로그인</button>
+      <div class="link-row">아직 동지로 등록되지 않았습니까? <a id="go-register">신규 당원 등록</a></div>
+      <div class="link-row" style="margin-top:6px;color:#7a6a4e;">※ 본 데이터는 브라우저 로컬 저장소에 보관됩니다. 실제 중앙 서버가 아닌, 단일 HTML 파일 특성상 이 기기·브라우저 내에서만 유효한 "인민 기록보관소" 방식입니다.</div>
+    </div>
+  </div>
+
+  <!-- ===================== REGISTER ===================== -->
+  <div id="screen-register" class="screen">
+    <div class="brand">
+      <div class="star"></div>
+      <div>
+        <h1>신규 당원 등록</h1>
+        <p>혁명 동지로서 정식 명부에 이름을 올리십시오</p>
+      </div>
+    </div>
+    <div class="hairline"></div>
+    <div class="form-wrap">
+      <div class="field"><label>동지 등록번호 (아이디, 3자 이상)</label><input id="reg-username" type="text" autocomplete="off"></div>
+      <div class="field"><label>암구호 (비밀번호, 4자 이상)</label><input id="reg-password" type="password"></div>
+      <div class="field"><label>암구호 확인</label><input id="reg-password2" type="password"></div>
+      <div class="msg-line" id="reg-msg"></div>
+      <button class="btn wide" id="reg-submit">당원 등록 완료</button>
+      <div class="link-row">이미 등록된 동지입니까? <a id="go-login">로그인 화면으로</a></div>
+    </div>
+  </div>
+
+  <!-- ===================== MAIN MENU ===================== -->
+  <div id="screen-menu" class="screen">
+    <div class="brand">
+      <div class="star"></div>
+      <div>
+        <h1>인민해방전선</h1>
+        <p>Class War RTS — 프롤레타리아 전략사령부</p>
+      </div>
+    </div>
+    <div class="hairline"></div>
+    <div class="update-note">
+      <b>📢 업데이트 안내</b> — 전장의 안개(정찰하지 않은 지역은 시야 차단, 미니맵에도 동일 적용), 부대 편성(컨트롤 그룹), 생산 건물 집결지 설정, 생산 패널 단축키 배지가 새로 추가되었습니다. 자세한 사용법은 [지휘 지침]에서 확인하십시오.
+    </div>
+    <div class="who">환영합니다, 동지 <b id="menu-username"></b>. 최고 해방 구역: <b id="menu-progress"></b> / 20</div>
+    <div class="menu-list">
+      <button class="btn wide" id="menu-newgame">새 혁명 개시 (스테이지 선택)</button>
+      <button class="btn wide" id="menu-continue">이어서 지휘하기 (중간 저장 불러오기)</button>
+      <button class="btn wide ghost" id="menu-achievements">훈장 (업적)</button>
+      <button class="btn wide ghost" id="menu-settings">설정</button>
+      <button class="btn wide ghost" id="menu-howto">지휘 지침 (설명서)</button>
+      <button class="btn wide ghost" id="menu-logout">로그아웃</button>
+    </div>
+  </div>
+
+  <!-- ===================== HOWTO / MANUAL ===================== -->
+  <div id="screen-howto" class="screen">
+    <div class="brand">
+      <div class="star"></div>
+      <div><h1>지휘관 설명서</h1><p>혁명 지휘의 모든 것</p></div>
+    </div>
+    <div class="hairline"></div>
+    <div class="manual-wrap">
+      <h4>1. 기본 조작</h4>
+      <p>· 좌클릭: 유닛/건물 선택 (드래그하면 여러 동지를 한 번에 선택)<br>
+      · 우클릭: 이동 · 채굴 · 공격 · 수리 · 집결지 지정 명령<br>
+      · 화면 가장자리에 마우스를 대면 지도가 자동으로 스크롤됩니다 (엣지 스크롤)<br>
+      · 방향키(↑↓←→)로도 지도를 이동할 수 있습니다<br>
+      · 우측 상단 전황도(미니맵)를 클릭하면 그 위치로 즉시 이동합니다</p>
+
+      <h4>2. 단축키</h4>
+      <p>· Tab : 생산 → 건설 → 연구 순서로 탭 전환 (Shift+Tab: 역순) &nbsp; · A : 전원 총공격 &nbsp; · S : 빠른 저장<br>
+      · 숫자 1~9 : 해당 번호의 부대(컨트롤 그룹) 선택 — 짧은 시간 안에 두 번 연속 누르면 그 부대가 있는 위치로 화면이 이동합니다<br>
+      · Alt + 숫자 1~9 : 현재 선택한 유닛·건물을 해당 번호의 부대로 편성합니다 (화면 상단 부대 막대를 클릭해도 선택할 수 있습니다)<br>
+      · 생산·건설·연구 패널의 각 버튼 좌상단에 표시된 글자(Q, W, E, R…)를 누르면 그 항목을 바로 실행합니다</p>
+
+      <h4>3. 지형과 지도</h4>
+      <p>본 전장은 기존보다 훨씬 넓은 대형 지도로 구성되어 있으며, 산악·암반 지대 등 이동을 막는 지형지물이 존재합니다. 유닛은 장애물을 자동으로 피해 이동합니다. 자원 지대는 아군 기지 인근뿐 아니라 지도 중앙과 적진 방면에도 분산되어 있어, 전선을 확장하면 더 많은 자원을 확보할 수 있습니다.</p>
+
+      <h4>4. 자원 — 인민 자원 · 혁명의 보석</h4>
+      <p>인민 자원(🚩)은 집단농장에서, 혁명의 보석(💎)은 보석 매장지에서 채굴합니다. 보석은 고급 유닛(저격수 · 인민전차 · 대공포병 · 로켓병)과 연구소 업그레이드에 필요합니다. 노동자를 자원 지대에 우클릭하면 자동으로 왕복 채집합니다.</p>
+
+      <h4>5. 자동 기능</h4>
+      <p>· <b>자동 채굴</b>: 새로 생산된 노동자를 가장 여유 있는 자원 지대에 자동 배치합니다<br>
+      · <b>자동 교전</b>: 대기 중인 전투 유닛이 주변에 적이 나타나면 스스로 접근해 교전합니다 (아군 · 적군 모두 이 원리로 기지를 방어합니다)<br>
+      · <b>반복 생산</b>: 각 건물이 마지막으로 생산했던 유닛 · 건물을 대기열이 빌 때마다 자동으로 다시 생산합니다<br>
+      게임 화면 상단의 자동 기능 막대에서 언제든 켜고 끌 수 있습니다.</p>
+
+      <h4>6. 부대 편성 (컨트롤 그룹)</h4>
+      <p>유닛이나 건물을 선택한 뒤 <b>Alt + 숫자(1~9)</b>를 누르면 그 선택을 해당 번호의 부대로 편성합니다. 이후 숫자 키만 누르면 그 부대가 즉시 다시 선택되며, 같은 숫자를 짧은 간격으로 두 번 누르면 카메라가 그 부대 위치로 이동합니다. 화면 상단의 부대 막대에는 편성된 인원수가 표시되며, 클릭으로도 동일하게 선택할 수 있습니다. 사망한 유닛은 부대 편성에서 자동으로 제외됩니다.</p>
+
+      <h4>7. 집결지</h4>
+      <p>인민위원회 · 사상교육소 · 병기창 등 생산 건물을 선택한 뒤 지도 위를 우클릭하면 그 지점에 집결지 깃발이 세워집니다. 이후 해당 건물에서 생산되는 모든 유닛은 대기 지점이 아닌 집결지로 곧장 이동합니다. 집결지를 자원 지대 위에 지정하면, 그곳에서 생산된 노동자는 별도 명령 없이도 즉시 채굴을 시작합니다. 같은 건물에 새 지점을 우클릭하면 집결지가 갱신됩니다.</p>
+
+      <h4>8. 전장의 안개</h4>
+      <p>아직 정찰하지 않은 지역은 완전히 가려져 있고, 한 번 정찰한 지형·자원 지대는 옅은 안개 아래 형태만 기억됩니다. 반면 적 유닛과 건물은 아군의 현재 시야 범위 안에 있을 때만 화면과 미니맵에 나타나며, 시야를 벗어나면 다시 가려집니다. 아군 유닛과 건물은 안개와 상관없이 항상 표시됩니다. 정찰병을 앞세워 적 집결지를 살피는 것이 여전히 유효한 전략입니다.</p>
+
+      <h4>9. 유닛 목록</h4>
+      <div class="manual-grid">
+        <div><b>노동자 동지</b> — 채굴 · 건설 담당, 비전투</div>
+        <div><b>공병</b> — 아군 유닛 · 건물 수리, 비전투</div>
+        <div><b>혁명 보병</b> — 표준 원거리 보병</div>
+        <div><b>돌격대원</b> — 근접 고체력 유닛</div>
+        <div><b>화염방사병</b> — 근거리 고화력</div>
+        <div><b>저격수</b> — 초장거리, 연구소 필요</div>
+        <div><b>로켓병</b> — 강력한 원거리, 병기창 필요</div>
+        <div><b>인민전차</b> — 고체력 전차, 병기창 필요</div>
+        <div><b>대공포병</b> — 대공 전용, 병기창 필요</div>
+      </div>
+
+      <h4>10. 건물 목록</h4>
+      <div class="manual-grid">
+        <div><b>인민위원회</b> — 본부, 노동자 생산</div>
+        <div><b>주거단지</b> — 인구 수용력 +8, 여러 채 건설 가능</div>
+        <div><b>사상교육소</b> — 보병 계열 생산</div>
+        <div><b>병기창</b> — 전차 · 포병 계열 생산</div>
+        <div><b>방어보루</b> — 자동 반격하는 방어 건물</div>
+        <div><b>연구소</b> — 공격 · 방어 업그레이드, 고급 유닛 해금</div>
+      </div>
+
+      <h4>11. 승리 조건과 팁</h4>
+      <p>적 자본가 요새의 체력을 0으로 만들면 스테이지 승리입니다. 첫 습격까지는 넉넉한 유예 시간이 주어지니, 이 시간에 경제와 방어를 먼저 다지십시오. 적은 즉시 돌진하지 않고 집결지에서 병력을 모은 뒤 한꺼번에 진격합니다 — 정찰로 집결 상황을 살피는 것도 좋은 전략입니다. "저장" 버튼으로 언제든 진행 상황을 인민 기록보관소에 기록할 수 있습니다.</p>
+    </div>
+    <div style="text-align:center;padding-bottom:26px;"><button class="btn" id="howto-back">메뉴로 돌아가기</button></div>
+  </div>
+
+  <!-- ===================== ACHIEVEMENTS ===================== -->
+  <div id="screen-achievements" class="screen">
+    <div class="brand">
+      <div class="star"></div>
+      <div><h1>훈장 보관함</h1><p>혁명 과정에서 얻은 공적을 확인하십시오</p></div>
+    </div>
+    <div class="hairline"></div>
+    <div class="ach-grid" id="ach-grid"></div>
+    <div style="text-align:center;padding-bottom:26px;"><button class="btn" id="ach-back">메뉴로 돌아가기</button></div>
+  </div>
+
+  <!-- ===================== SETTINGS ===================== -->
+  <div id="screen-settings" class="screen">
+    <div class="brand">
+      <div class="star"></div>
+      <div><h1>설정</h1><p>지휘부 환경설정</p></div>
+    </div>
+    <div class="hairline"></div>
+    <div class="toggle-row"><span>효과음</span><input type="checkbox" id="setting-sound" checked></div>
+    <div class="toggle-row"><span>화면 흔들림 효과 (피격 시)</span><input type="checkbox" id="setting-shake" checked></div>
+    <div class="link-row" style="margin-bottom:20px;color:#7a6a4e;">단축키: Tab = 탭 전환(Shift+Tab 역순) · 숫자 1~9 = 부대 선택 · Alt+숫자 = 부대 편성 · A = 전원 총공격 · S = 빠른 저장 · 방향키 = 지도 이동</div>
+    <div style="text-align:center;padding-bottom:26px;"><button class="btn" id="settings-back">메뉴로 돌아가기</button></div>
+  </div>
+
+  <!-- ===================== STAGE SELECT ===================== -->
+  <div id="screen-stage-select" class="screen">
+    <div class="brand">
+      <div class="star"></div>
+      <div><h1>전선을 선택하십시오</h1><p>스테이지 1~20 · 난이도 1~30 (초급자도 무난한 난이도로 조정됨)</p></div>
+    </div>
+    <div class="hairline"></div>
+    <div class="layout">
+      <div class="stage-grid" id="stage-grid"></div>
+      <div class="stage-side">
+        <h3 id="side-title">전선을 선택하십시오</h3>
+        <div class="briefing" id="side-briefing">좌측 목록에서 스테이지를 클릭하면 작전 개요가 표시됩니다.</div>
+        <div class="briefing" id="side-intel" style="margin-top:8px;color:#a89870;min-height:auto;"></div>
+        <div class="diff-block">
+          <label><span>난이도</span><span id="diff-value">1</span></label>
+          <input type="range" id="diff-range" min="1" max="30" value="1">
+          <div class="diff-desc" id="diff-desc">난이도가 높을수록 적의 체력·공격력·파병 속도가 소폭 증가합니다 (전반적으로 완만하게 조정됨).</div>
+        </div>
+        <button class="btn wide" id="stage-start" style="margin-top:16px;" disabled>작전 개시</button>
+        <button class="btn wide ghost" id="stage-back" style="margin-top:10px;">메뉴로</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== GAME ===================== -->
+  <div id="screen-game" class="screen">
+    <div id="topbar">
+      <div class="stagelabel">전선 <b id="game-stage-num">1</b> · <span id="game-stage-title">-</span> · 난이도 <b id="game-diff-num">1</b> · 경과시간 <span id="game-elapsed">00:00</span></div>
+      <div class="actions">
+        <button class="btn small" id="game-save">저장</button>
+        <button class="btn small ghost" id="game-menu">메뉴로</button>
+      </div>
+    </div>
+    <div id="resource-bar">
+      <span>🚩 인민 자원: <span id="res-minerals">0</span></span>
+      <span class="gemtxt">💎 혁명의 보석: <span id="res-gems">0</span></span>
+      <span>🏘️ 인구수: <span id="res-pop">0</span> / <span id="res-maxpop">0</span></span>
+      <span style="color:#ff8f8a;">🎩 자본가 요새 잔여: <span id="enemy-hp">0</span></span>
+    </div>
+    <div id="autobar">
+      <button class="btn tiny on" id="toggle-autoassign">자동 채굴: ON</button>
+      <button class="btn tiny on" id="toggle-autoengage">자동 교전: ON</button>
+      <button class="btn tiny on" id="toggle-autorepeat">반복 생산: ON</button>
+      <button class="btn tiny ghost" id="btn-assign-idle">유휴 노동자 배치</button>
+    </div>
+    <div id="groupbar">
+      <span class="grouplabel">부대:</span>
+      <button class="grpbtn" data-group="1" id="grp-1">1</button>
+      <button class="grpbtn" data-group="2" id="grp-2">2</button>
+      <button class="grpbtn" data-group="3" id="grp-3">3</button>
+      <button class="grpbtn" data-group="4" id="grp-4">4</button>
+      <button class="grpbtn" data-group="5" id="grp-5">5</button>
+      <button class="grpbtn" data-group="6" id="grp-6">6</button>
+      <button class="grpbtn" data-group="7" id="grp-7">7</button>
+      <button class="grpbtn" data-group="8" id="grp-8">8</button>
+      <button class="grpbtn" data-group="9" id="grp-9">9</button>
+      <span class="grouphint">Alt+숫자로 편성</span>
+    </div>
+    <div id="wavebar"><div class="fill" id="wavebar-fill"></div><div class="lbl" id="wavebar-lbl">다음 습격까지</div></div>
+    <canvas id="game-canvas" width="1000" height="460"></canvas>
+    <div id="control-panel">
+      <div id="info-box" class="panel-box">
+        <h3 id="sel-title">선택 없음</h3>
+        <div class="hpbar"><i id="sel-hpbar" style="width:0%;"></i></div>
+        <p id="sel-hp"></p>
+        <p id="sel-desc" style="color:#8f8065;margin-top:6px;">유닛이나 건물을 좌클릭하여 선택하세요.</p>
+      </div>
+      <div id="build-tabs">
+        <div class="tabrow">
+          <button class="btn active-tab" data-tab="units" id="tab-units">생산</button>
+          <button class="btn" data-tab="build" id="tab-build">건설</button>
+          <button class="btn" data-tab="tech" id="tab-tech">연구</button>
+        </div>
+        <div id="cmd-grid"></div>
+      </div>
+      <div class="queue-panel panel-box" id="queue-panel">
+        <h4>작업 대기열</h4>
+        <div id="queue-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== VICTORY MODAL ===================== -->
+  <div class="modal-overlay hidden" id="modal-victory">
+    <div class="modal-card">
+      <h2>전선 해방!</h2>
+      <p id="victory-text">동지들의 헌신으로 자본가 요새가 무너졌습니다. 혁명의 불길은 다음 전선으로 번져갑니다.</p>
+      <div class="stats" id="victory-stats"></div>
+      <div class="row">
+        <button class="btn" id="victory-next">다음 전선으로</button>
+        <button class="btn ghost" id="victory-menu">메뉴로</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== DEFEAT MODAL ===================== -->
+  <div class="modal-overlay hidden" id="modal-defeat">
+    <div class="modal-card">
+      <h2>전선 붕괴</h2>
+      <p>인민위원회가 파괴되었습니다. 그러나 혁명은 여기서 끝나지 않습니다 — 다시 조직하여 재도전하십시오.</p>
+      <div class="row">
+        <button class="btn" id="defeat-retry">재도전</button>
+        <button class="btn ghost" id="defeat-menu">메뉴로</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+"use strict";
+
+/* =========================================================================
+   유틸리티
+   ========================================================================= */
+let uidSeq = 0;
+function nextId(prefix){ uidSeq++; return prefix + "_" + uidSeq + "_" + Date.now(); }
+function dist(ax, ay, bx, by){ return Math.hypot(ax - bx, ay - by); }
+function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+function fmtTime(ms){
+  const s = Math.floor(ms / 1000);
+  const mm = String(Math.floor(s / 60)).padStart(2, "0");
+  const ss = String(s % 60).padStart(2, "0");
+  return mm + ":" + ss;
+}
+function simpleHash(str){
+  let h = 0;
+  for (let i = 0; i < str.length; i++){
+    h = (Math.imul(31, h) + str.charCodeAt(i)) | 0;
+  }
+  return "h" + h;
+}
+function costText(cost){
+  let s = cost.m + " 자원";
+  if (cost.g) s += " · " + cost.g + "💎";
+  return s;
+}
+function canAffordCost(game, cost){
+  return game.minerals >= cost.m && game.gems >= (cost.g || 0);
+}
+function payCost(game, cost){
+  game.minerals -= cost.m;
+  game.gems -= (cost.g || 0);
+}
+
+/* -------- 효과음 (WebAudio 합성음, 외부 파일 없이 동작) -------- */
+const AudioFX = {
+  ctx: null, enabled: true,
+  ensure(){
+    if (this.ctx) return;
+    try{ this.ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch(e){ this.enabled = false; }
+  },
+  beep(freq, durMs, type){
+    if (!this.enabled) return;
+    this.ensure();
+    if (!this.ctx) return;
+    try{
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type || "square";
+      osc.frequency.value = freq;
+      gain.gain.value = 0.05;
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start();
+      gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + durMs/1000);
+      osc.stop(this.ctx.currentTime + durMs/1000);
+    }catch(e){ /* 오디오 미지원 환경은 조용히 무시 */ }
+  },
+  spawn(){ this.beep(520, 90, "square"); },
+  build(){ this.beep(300, 150, "triangle"); },
+  attack(){ this.beep(180, 120, "sawtooth"); },
+  victory(){ this.beep(660, 220, "triangle"); setTimeout(() => this.beep(880, 320, "triangle"), 210); },
+  defeat(){ this.beep(150, 420, "sawtooth"); }
+};
+
+/* -------- 환경설정 -------- */
+const SETTINGS_KEY = "plf_settings_v2";
+function loadSettings(){
+  try{
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    return raw ? JSON.parse(raw) : { sound:true, shake:true };
+  }catch(e){ return { sound:true, shake:true }; }
+}
+function saveSettings(s){
+  try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); }catch(e){}
+}
+let APP_SETTINGS = loadSettings();
+AudioFX.enabled = APP_SETTINGS.sound !== false;
+
+let toastTimer = null;
+function showToast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+/* =========================================================================
+   로컬 "인민 기록보관소" — localStorage 기반 계정 / 저장 데이터
+   주의: 이 파일은 단독 HTML 파일이므로 실제 원격 서버와 통신하지 않습니다.
+   회원가입 / 로그인 / 저장 기능은 이 브라우저의 localStorage 안에서만
+   동작하는 로컬 시뮬레이션이며, 다른 기기와는 동기화되지 않습니다.
+   ========================================================================= */
+const DB = {
+  ACC_KEY: "plf_accounts_v2",
+  PROG_KEY: "plf_progress_v2",
+  SAVE_KEY: "plf_save_v2",
+
+  _read(key){
+    try{
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : {};
+    }catch(e){ return {}; }
+  },
+  _write(key, obj){
+    try{
+      localStorage.setItem(key, JSON.stringify(obj));
+      return true;
+    }catch(e){ return false; }
+  },
+
+  getAccounts(){ return this._read(this.ACC_KEY); },
+  register(username, password){
+    const accounts = this.getAccounts();
+    if (accounts[username]) return { ok:false, reason:"exists" };
+    accounts[username] = { passHash: simpleHash(password), createdAt: Date.now() };
+    this._write(this.ACC_KEY, accounts);
+    const prog = this._read(this.PROG_KEY);
+    prog[username] = { unlockedStage: 1 };
+    this._write(this.PROG_KEY, prog);
+    return { ok:true };
+  },
+  login(username, password){
+    const accounts = this.getAccounts();
+    const acc = accounts[username];
+    if (!acc) return { ok:false, reason:"nouser" };
+    if (acc.passHash !== simpleHash(password)) return { ok:false, reason:"badpass" };
+    return { ok:true };
+  },
+
+  getProgress(username){
+    const prog = this._read(this.PROG_KEY);
+    return prog[username] || { unlockedStage: 1 };
+  },
+  setProgress(username, data){
+    const prog = this._read(this.PROG_KEY);
+    prog[username] = data;
+    this._write(this.PROG_KEY, prog);
+  },
+
+  getSave(username){
+    const saves = this._read(this.SAVE_KEY);
+    return saves[username] || null;
+  },
+  setSave(username, state){
+    const saves = this._read(this.SAVE_KEY);
+    saves[username] = state;
+    return this._write(this.SAVE_KEY, saves);
+  },
+  clearSave(username){
+    const saves = this._read(this.SAVE_KEY);
+    delete saves[username];
+    this._write(this.SAVE_KEY, saves);
+  }
+};
+
+/* =========================================================================
+   세계 지도 상수 — 넓은 스크롤형 월드
+   ========================================================================= */
+const WORLD_W = 2600;
+const WORLD_H = 1300;
+const CAM_SPEED = 0.55;     // px per ms
+const MM_W = 148, MM_H = 74, MM_MARGIN = 10;
+function minimapGeom(viewportW){
+  return { x: viewportW - MM_W - MM_MARGIN, y: MM_MARGIN, w: MM_W, h: MM_H };
+}
+function buildObstacles(){
+  return [
+    { x:650,  y:120, w:170, h:280, label:"산악 지형" },
+    { x:650,  y:880, w:170, h:300, label:"산악 지형" },
+    { x:1060, y:360, w:150, h:200, label:"암반 지대" },
+    { x:1060, y:760, w:150, h:220, label:"암반 지대" },
+    { x:1520, y:120, w:160, h:280, label:"산악 지형" },
+    { x:1520, y:880, w:160, h:300, label:"산악 지형" },
+    { x:1950, y:400, w:140, h:180, label:"폐허 지대" },
+    { x:1950, y:720, w:140, h:200, label:"폐허 지대" }
+  ];
+}
+function buildResourceFields(){
+  return [
+    { x:140,  y:500, size:26, type:"mineral", label:"집단농장" },
+    { x:140,  y:800, size:26, type:"mineral", label:"집단농장" },
+    { x:320,  y:650, size:24, type:"gem",     label:"보석 매장지" },
+    { x:1300, y:560, size:26, type:"mineral", label:"집단농장" },
+    { x:1300, y:760, size:24, type:"gem",     label:"보석 매장지" },
+    { x:2150, y:650, size:26, type:"mineral", label:"집단농장" }
+  ];
+}
+
+/* =========================================================================
+   전장의 안개 — 그리드 기반 시야 시스템
+   ========================================================================= */
+const FOG_CELL = 50;
+const FOG_COLS = WORLD_W / FOG_CELL; // 52
+const FOG_ROWS = WORLD_H / FOG_CELL; // 26
+const VISION_RADIUS = {
+  worker:150, engineer:150, infantry:190, assault:190, flame:170,
+  sniper:230, rocket:200, tank:200, aa:210,
+  hq:230, housing:130, barracks:180, factory:180, bunker:210, lab:180
+};
+function visionOf(key){ return VISION_RADIUS[key] || 160; }
+
+/* =========================================================================
+   게임 데이터 — 스테이지 20개
+   ========================================================================= */
+const STAGE_INFO = [
+  { title:"공장의 각성", brief:"착취당하던 공장 노동자들이 처음으로 조직을 결성한다. 사설 경비대의 초소를 정리하고 인민위원회의 기틀을 세워라." },
+  { title:"총파업의 불씨", brief:"파업에 나선 노동자들을 보호하라. 자본가가 고용한 진압대가 곧 들이닥친다." },
+  { title:"지하 인쇄소", brief:"선전물을 찍어내는 비밀 거점을 사수하라. 정보경찰의 습격에 대비해야 한다." },
+  { title:"농민 동맹", brief:"도시를 벗어나 농촌의 소작농들과 연대하라. 지주가 부린 사병들이 몰려온다." },
+  { title:"철도 노동자 봉기", brief:"물류망을 마비시켜 자본가 경제의 숨통을 끊어라." },
+  { title:"광산 해방", brief:"착취당하던 인민 광산을 되찾고, 이를 혁명의 자원으로 되돌려라." },
+  { title:"항만 봉쇄", brief:"자본가의 수출입로를 차단하고 항구를 인민의 손에 넘겨라. 강습차량이 처음 등장한다." },
+  { title:"언론사 접수", brief:"왜곡보도를 일삼던 방송탑을 점거하고 진실을 전하라." },
+  { title:"사설군 격퇴", brief:"자본가가 고용한 용병 부대의 첫 대규모 반격을 막아내라." },
+  { title:"수도 외곽 진격", brief:"혁명의 물결이 수도 외곽까지 도달했다. 겹겹의 방어선을 뚫어라. 적 저격병이 등장한다." },
+  { title:"중앙은행 봉쇄", brief:"인민의 피땀을 착취해온 중앙은행을 포위하고 자산을 환수하라." },
+  { title:"증권거래소 점거", brief:"투기로 얼룩진 거래소의 가동을 정지시켜라." },
+  { title:"사병 훈련소 파괴", brief:"자본가의 사설 군대를 양성하는 훈련소를 소탕하라. 정찰드론이 등장한다." },
+  { title:"방송국 탈환", brief:"인민을 기만해온 방송 송신을 끊고, 노동자의 목소리를 전국에 전하라." },
+  { title:"요새화된 부촌", brief:"자본가들이 숨어든 요새화된 거주구를 함락하라. 저항이 거세진다." },
+  { title:"사설경비 사령부", brief:"전국의 사설 경비대를 지휘하는 중앙 사령부를 파괴하라. 공격헬기가 등장한다." },
+  { title:"자본가 의회 해산", brief:"인민을 대변하지 않는 낡은 의회를 해산시켜라. 정예근위대가 배치된다." },
+  { title:"최후의 저지선", brief:"자본총수의 최정예 부대가 도열한 최후의 저지선을 돌파하라." },
+  { title:"요새 공략", brief:"자본총수가 숨어든 요새의 성문을 부숴라. 결전이 임박했다." },
+  { title:"자본총수 타도", brief:"최종 결전. 자본가 요새의 심장부를 파괴하고 혁명을 완수하라." }
+];
+const STAGE_COUNT = STAGE_INFO.length;
+
+function stageConfig(stageIndex){ // stageIndex: 1-based
+  const s = stageIndex;
+  return {
+    index: s,
+    title: STAGE_INFO[s-1].title,
+    brief: STAGE_INFO[s-1].brief,
+    enemyHqHp: 620 + (s - 1) * 150,
+    waveSize: 2 + Math.floor((s - 1) / 4),
+    waveIntervalBase: Math.max(9000, 24000 - (s - 1) * 520),
+    musterDelayMs: Math.max(4000, 7000 - (s - 1) * 120),
+    startMinerals: 170,
+    startGems: 40,
+    hasAssaultVehicle: s >= 7,
+    hasEnemySniper: s >= 10,
+    hasScoutDrone: s >= 13,
+    hasHeli: s >= 16,
+    hasEliteGuard: s >= 17,
+    startGuards: 1 + Math.floor((s - 1) / 6)
+  };
+}
+function difficultyMultipliers(diff){ // diff: 1-30, 전반적으로 완만한 곡선(더 쉬움)
+  const hpMult   = 1 + (diff - 1) * 0.030;
+  const dmgMult  = 1 + (diff - 1) * 0.022;
+  const waveMult = clamp(1 - (diff - 1) * 0.010, 0.65, 1);
+  return { hpMult, dmgMult, waveMult };
+}
+function stageIntelText(cfg){
+  const parts = ["용병", "사설경비병"];
+  if (cfg.hasAssaultVehicle) parts.push("강습차량");
+  if (cfg.hasEnemySniper) parts.push("저격 용병");
+  if (cfg.hasScoutDrone) parts.push("정찰드론(대공 유닛 필요)");
+  if (cfg.hasHeli) parts.push("공격헬기(대공 유닛 필요)");
+  if (cfg.hasEliteGuard) parts.push("정예근위대");
+  return "예상 적 전력: " + parts.join(" · ") + " · 요새 체력 " + Math.round(cfg.enemyHqHp) + "(기준) · 첫 습격 유예 약 " + Math.round((cfg.waveIntervalBase + 25000)/1000) + "초";
+}
+
+/* =========================================================================
+   유닛 / 건물 / 업그레이드 정의 (가격은 인간적으로 부담 없는 수준으로 조정됨)
+   ========================================================================= */
+const UNIT_DEFS = {
+  worker:   { name:"노동자 동지",   cost:{m:1},        buildMs:40,  hp:6000,  atk:5000,  range:0,   speed:2.0,  canHitAir:false, isWorker:true },
+  engineer: { name:"공병",          cost:{m:10},        buildMs:450,  hp:10000,  atk:100,  range:0,   speed:1.8,  canHitAir:false, isEngineer:true },
+  infantry: { name:"혁명 보병",     cost:{m:15},        buildMs:5500,  hp:1100, atk:130, range:60,  speed:1.6,  canHitAir:false },
+  assault:  { name:"돌격대원",      cost:{m:20},        buildMs:6500,  hp:1700, atk:210, range:18,  speed:1.4,  canHitAir:false },
+  flame:    { name:"화염방사병",    cost:{m:25},        buildMs:6000,  hp:950,  atk:250, range:26,  speed:1.5,  canHitAir:false },
+  sniper:   { name:"저격수",        cost:{m:20,g:20},   buildMs:8000,  hp:650,  atk:380, range:155, speed:1.3,  canHitAir:false, requires:"lab" },
+  rocket:   { name:"로켓병",        cost:{m:20,g:20},  buildMs:8000,  hp:1400, atk:340, range:80,  speed:1.3,  canHitAir:false, requires:"factory" },
+  tank:     { name:"인민전차",      cost:{m:15,g:30},  buildMs:9500,  hp:3200, atk:320, range:70,  speed:1.15, canHitAir:false, requires:"factory" },
+  aa:       { name:"대공포병",      cost:{m:12,g:25},  buildMs:8500,  hp:2300, atk:270, range:95,  speed:1.1,  canHitAir:true,  requires:"factory" }
+};
+const BUILDING_DEFS = {
+  housing:  { name:"주거단지",   cost:{m:5},        buildMs:70,  hp:400000, popBonus:8 },
+  barracks: { name:"사상교육소", cost:{m:10},       buildMs:1000, hp:500000 },
+  factory:  { name:"병기창",     cost:{m:15},       buildMs:1000, hp:600000, requires:"barracks" },
+  bunker:   { name:"방어보루",   cost:{m:8},        buildMs:900,  hp:350000, atk:16, range:85, canHitAir:true },
+  lab:      { name:"연구소",     cost:{m:18,g:2},  buildMs:1300, hp:400000 }
+};
+const ENEMY_UNIT_DEFS = {
+  merc:    { name:"용병",         hp:550,  atk:7,  range:55,  speed:2.4,  canHitAir:false, isAir:false },
+  guard:   { name:"사설경비병",   hp:1050, atk:10, range:20,  speed:2.1,  canHitAir:false, isAir:false },
+  vehicle: { name:"강습차량",     hp:2400, atk:21, range:65,  speed:3.5,  canHitAir:false, isAir:false },
+  esniper: { name:"저격 용병",    hp:700,  atk:22, range:160, speed:1.2,  canHitAir:false, isAir:false },
+  drone:   { name:"정찰드론",     hp:380,  atk:6,  range:55,  speed:2.2,  canHitAir:true,  isAir:true },
+  heli:    { name:"공격헬기",     hp:1500, atk:18, range:70,  speed:1.8,  canHitAir:false, isAir:true },
+  elite:   { name:"정예근위대",   hp:1750, atk:15, range:24,  speed:1.2,  canHitAir:false, isAir:false }
+};
+const UPGRADE_DEFS = {
+  atk: { name:"공격력 강화", baseCost:{m:110,g:10}, costStep:{m:60,g:8}, maxLevel:3, perLevel:0.10 },
+  def: { name:"방어력 강화", baseCost:{m:110,g:10}, costStep:{m:60,g:8}, maxLevel:3, perLevel:0.08 }
+};
+const REPAIR_RATE = 20;          // hp / sec
+const REPAIR_COST_PER_HP = 0.35; // 인민 자원 / hp
+const AGGRO_BONUS = 160;         // 자동 교전 탐지 반경 보너스
+
+/* =========================================================================
+   업적 (훈장) 정의 — 진행 기록(progress)을 기준으로 달성 여부를 판정한다
+   ========================================================================= */
+const ACHIEVEMENT_DEFS = [
+  { id:"a1",  title:"첫 봉기",             desc:"전선 1을 해방하십시오.",                          check:p => p.unlockedStage >= 2 },
+  { id:"a2",  title:"지역 해방자",         desc:"전선 5를 해방하십시오.",                          check:p => p.unlockedStage >= 6 },
+  { id:"a3",  title:"혁명의 중추",         desc:"전선 10을 해방하십시오.",                         check:p => p.unlockedStage >= 11 },
+  { id:"a4",  title:"요새 파괴자",         desc:"전선 15를 해방하십시오.",                         check:p => p.unlockedStage >= 16 },
+  { id:"a5",  title:"인민해방전선 총사령관", desc:"전 20개 전선을 모두 해방하십시오.",              check:p => !!p.finalCleared },
+  { id:"a6",  title:"속전속결",            desc:"어느 전선이든 3분 이내에 클리어하십시오.",          check:p => p.bestTimeMs != null && p.bestTimeMs <= 180000 },
+  { id:"a7",  title:"강철의 의지",         desc:"난이도 20 이상에서 승리하십시오.",                 check:p => (p.highestDifficultyCleared || 0) >= 20 },
+  { id:"a8",  title:"최종 난이도 정복자",   desc:"난이도 30에서 승리하십시오.",                     check:p => (p.highestDifficultyCleared || 0) >= 30 },
+  { id:"a9",  title:"백전노장",            desc:"누적 100기 이상의 적을 처치하십시오.",             check:p => (p.totalKills || 0) >= 100 },
+  { id:"a10", title:"채굴왕",              desc:"누적 3000 이상의 인민 자원을 채굴하십시오.",        check:p => (p.totalMinerals || 0) >= 3000 },
+  { id:"a11", title:"보석 감정사",         desc:"누적 300 이상의 혁명의 보석을 채굴하십시오.",       check:p => (p.totalGems || 0) >= 300 },
+  { id:"a12", title:"완벽한 방어",         desc:"건물 손실 없이 어느 전선이든 클리어하십시오.",       check:p => !!p.perfectDefenseAchieved },
+  { id:"a13", title:"인민 공병대",         desc:"공병으로 누적 500 이상의 체력을 복구하십시오.",     check:p => (p.totalRepaired || 0) >= 500 }
+];
+
+/* =========================================================================
+   Game 클래스
+   ========================================================================= */
+class Game {
+  constructor(username, stageIndex, difficulty, savedState){
+    this.username = username;
+    this.canvas = document.getElementById("game-canvas");
+    this.ctx = this.canvas.getContext("2d");
+    this.viewportW = this.canvas.width;
+    this.viewportH = this.canvas.height;
+
+    this.stageIndex = stageIndex;
+    this.difficulty = difficulty;
+    this.cfg = stageConfig(stageIndex);
+    this.mult = difficultyMultipliers(difficulty);
+
+    this.minerals = this.cfg.startMinerals;
+    this.gems = this.cfg.startGems;
+    this.pop = 0;
+    this.maxPop = 10;
+    this.atkLevel = 0;
+    this.defLevel = 0;
+    this.playerAtkMult = 1;
+    this.playerDmgReduction = 0;
+
+    this.buildings = [];
+    this.units = [];
+    this.fields = buildResourceFields();
+    this.obstacles = buildObstacles();
+
+    this.camera = { x:0, y:0 };
+    this.keysDown = new Set();
+    this.mouseInCanvas = false;
+    this.rawMouseX = 0; this.rawMouseY = 0;
+
+    this.selected = [];
+    this.selectionBox = null;
+    this.currentTab = "units";
+
+    this.autoAssign = true;
+    this.autoEngage = true;
+    this.autoRepeat = true;
+
+    this.groups = {1:[],2:[],3:[],4:[],5:[],6:[],7:[],8:[],9:[]};
+    this.lastGroupKeyPress = { n:null, t:0 };
+
+    this.elapsedMs = 0;
+    this.paused = false;
+    this.gameOver = false;
+    this.rafId = null;
+    this.lastTick = null;
+    this.shakeMs = 0;
+    this.shakeEnabled = APP_SETTINGS.shake !== false;
+
+    // 통계 (업적 누계용) — 이번 판에서 새로 발생한 양만 기록, 승리/패배 시 progress에 합산
+    this.sessionKills = 0;
+    this.sessionMinerals = 0;
+    this.sessionGems = 0;
+    this.sessionRepaired = 0;
+    this.sessionBuildingLost = false;
+
+    this.enemyNextWaveAt = 0;
+    this.waveIntervalCurrent = this.cfg.waveIntervalBase * this.mult.waveMult;
+
+    // 전장의 안개
+    this.fogExplored = new Uint8Array(FOG_COLS * FOG_ROWS);
+    this.fogVisible = new Uint8Array(FOG_COLS * FOG_ROWS);
+    this.fogCanvas = document.createElement("canvas");
+    this.fogCanvas.width = FOG_COLS;
+    this.fogCanvas.height = FOG_ROWS;
+    this.fogCtx = this.fogCanvas.getContext("2d");
+    this._lastFogTick = 0;
+
+    if (savedState){
+      this._restore(savedState);
+    } else {
+      this._initNew();
+    }
+
+    const hq = this.buildings.find(b => b.id === "hq");
+    if (hq){
+      this.camera.x = clamp(hq.x - this.viewportW/2, 0, WORLD_W - this.viewportW);
+      this.camera.y = clamp(hq.y - this.viewportH/2, 0, WORLD_H - this.viewportH);
+    }
+
+    this._recomputeFog();
+    this._bindInput();
+    this._renderCommandPanel();
+    this._updateTopUI();
+    this._updateAutoButtons();
+    this._renderGroupBar();
+    this.lastTick = performance.now();
+    this.enemyNextWaveAt = performance.now() + this.waveIntervalCurrent + 25000; // 첫 습격 유예
+    this._loop();
+  }
+
+  /* ---------------- setup ---------------- */
+  _initNew(){
+    this.buildings.push({ id:"hq", key:"hq", team:"player", name:"인민위원회", x:200, y:650, size:56, hp:1000, maxHp:1000, queue:[], rally:null });
+    this.buildings.push({ id:"enemy_hq", key:"enemy_hq", team:"enemy", name:"자본가 요새", x:WORLD_W-200, y:650, size:64, hp:this.cfg.enemyHqHp*this.mult.hpMult, maxHp:this.cfg.enemyHqHp*this.mult.hpMult });
+
+    this.pop = 1;
+    this.maxPop = 10;
+    this.units.push(this._makeUnit("worker", "player", 260, 630));
+
+    const rallyX = (WORLD_W-200) - 160, rallyY = 650;
+    for (let i = 0; i < this.cfg.startGuards; i++){
+      const gx = rallyX + (Math.random()*60-30), gy = rallyY + (i%2===0? -40:40) + (Math.random()*20-10);
+      const u = this._makeUnit(i === 0 ? "guard" : "merc", "enemy", gx, gy);
+      u.targetX = gx; u.targetY = gy;
+      this.units.push(u);
+    }
+  }
+
+  _restore(saved){
+    this.minerals = saved.minerals;
+    this.gems = saved.gems || 0;
+    this.pop = saved.pop;
+    this.maxPop = saved.maxPop;
+    this.atkLevel = saved.atkLevel || 0;
+    this.defLevel = saved.defLevel || 0;
+    this.playerAtkMult = 1 + this.atkLevel * UPGRADE_DEFS.atk.perLevel;
+    this.playerDmgReduction = this.defLevel * UPGRADE_DEFS.def.perLevel;
+    this.elapsedMs = saved.elapsedMs || 0;
+    this.autoAssign = saved.autoAssign !== false;
+    this.autoEngage = saved.autoEngage !== false;
+    this.autoRepeat = saved.autoRepeat !== false;
+    this.sessionKills = saved.sessionKills || 0;
+    this.sessionMinerals = saved.sessionMinerals || 0;
+    this.sessionGems = saved.sessionGems || 0;
+    this.sessionRepaired = saved.sessionRepaired || 0;
+    this.sessionBuildingLost = !!saved.sessionBuildingLost;
+    if (saved.groups) this.groups = saved.groups;
+
+    this.buildings = (saved.buildings || []).map(b => Object.assign({}, b, { queue: b.queue || [], rally: b.rally || null }));
+    this.units = (saved.units || []).map(u => Object.assign({}, u, { harvestTarget:null, repairTarget:null }));
+
+    if (!this.buildings.find(b => b.id === "hq")){
+      this.buildings.push({ id:"hq", key:"hq", team:"player", name:"인민위원회", x:200, y:650, size:56, hp:1000, maxHp:1000, queue:[], rally:null });
+    }
+    if (!this.buildings.find(b => b.id === "enemy_hq")){
+      this.buildings.push({ id:"enemy_hq", key:"enemy_hq", team:"enemy", name:"자본가 요새", x:WORLD_W-200, y:650, size:64, hp:this.cfg.enemyHqHp*this.mult.hpMult, maxHp:this.cfg.enemyHqHp*this.mult.hpMult });
+    }
+  }
+
+  _makeUnit(key, team, x, y){
+    const def = team === "player" ? UNIT_DEFS[key] : ENEMY_UNIT_DEFS[key];
+    const hpMult = team === "enemy" ? this.mult.hpMult : 1;
+    const dmgMult = team === "enemy" ? this.mult.dmgMult : 1;
+    return {
+      id: nextId("u"), team, key,
+      name: def.name,
+      x, y, targetX:x, targetY:y,
+      size: team === "player" ? (key === "worker" || key === "engineer" ? 9 : 11) : (key === "vehicle" ? 13 : (key === "drone" || key === "heli") ? 9 : 10),
+      hp: def.hp * hpMult, maxHp: def.hp * hpMult,
+      baseAtk: (def.atk || 0) * dmgMult,
+      range: def.range || 0,
+      speed: def.speed,
+      canHitAir: !!def.canHitAir,
+      isAir: !!def.isAir,
+      isWorker: !!def.isWorker,
+      isEngineer: !!def.isEngineer,
+      harvestTarget: null, cargo: 0, carrying:false,
+      repairTarget: null,
+      mustering: false, dispatchAt: 0,
+      atkCooldown: 0
+    };
+  }
+
+  /* ---------------- input ---------------- */
+  _bindInput(){
+    if (Game._inputBound) return;
+    Game._inputBound = true;
+    const canvas = document.getElementById("game-canvas");
+    let dragging = false, startWX = 0, startWY = 0;
+
+    function toCanvasSpace(e){
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      return { x:(e.clientX-rect.left)*scaleX, y:(e.clientY-rect.top)*scaleY };
+    }
+
+    canvas.addEventListener("mousedown", (e) => {
+      const g = window.currentGame;
+      if (!g || g.gameOver) return;
+      const cs = toCanvasSpace(e);
+      const mm = minimapGeom(g.viewportW);
+      if (e.button === 0 && cs.x >= mm.x && cs.x <= mm.x+mm.w && cs.y >= mm.y && cs.y <= mm.y+mm.h){
+        const wx = (cs.x - mm.x) / mm.w * WORLD_W;
+        const wy = (cs.y - mm.y) / mm.h * WORLD_H;
+        g.camera.x = clamp(wx - g.viewportW/2, 0, WORLD_W - g.viewportW);
+        g.camera.y = clamp(wy - g.viewportH/2, 0, WORLD_H - g.viewportH);
+        return;
+      }
+      const wx = g.camera.x + cs.x, wy = g.camera.y + cs.y;
+      if (e.button === 0){
+        dragging = true; startWX = wx; startWY = wy;
+        g._selectAt(wx, wy);
+      } else if (e.button === 2){
+        e.preventDefault();
+        g._commandSelected(wx, wy);
+      }
+    });
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+    canvas.addEventListener("mouseenter", () => { if (window.currentGame) window.currentGame.mouseInCanvas = true; });
+    canvas.addEventListener("mouseleave", () => { if (window.currentGame) window.currentGame.mouseInCanvas = false; });
+    canvas.addEventListener("mousemove", (e) => {
+      const g = window.currentGame;
+      if (!g) return;
+      const cs = toCanvasSpace(e);
+      g.rawMouseX = cs.x; g.rawMouseY = cs.y;
+      if (!dragging) return;
+      const wx = g.camera.x + cs.x, wy = g.camera.y + cs.y;
+      g.selectionBox = { x: Math.min(startWX, wx), y: Math.min(startWY, wy), w: Math.abs(wx-startWX), h: Math.abs(wy-startWY) };
+    });
+    canvas.addEventListener("mouseup", () => {
+      const g = window.currentGame;
+      if (g && g.selectionBox){
+        const box = g.selectionBox;
+        if (box.w > 6 || box.h > 6) g._selectBox(box);
+      }
+      dragging = false;
+      if (g) g.selectionBox = null;
+    });
+
+    document.addEventListener("keydown", (e) => {
+      const g = window.currentGame;
+      if (!g || g.gameOver) return;
+      if (!document.getElementById("screen-game").classList.contains("active")) return;
+
+      if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].indexOf(e.key) !== -1){
+        g.keysDown.add(e.key);
+        e.preventDefault();
+        return;
+      }
+      if (e.key === "Tab"){
+        e.preventDefault();
+        const order = ["units","build","tech"];
+        const cur = order.indexOf(g.currentTab);
+        const next = e.shiftKey ? (cur-1+order.length)%order.length : (cur+1)%order.length;
+        g.setTab(order[next]);
+        return;
+      }
+      const digitMatch = /^Digit([1-9])$/.exec(e.code);
+      if (digitMatch){
+        const n = parseInt(digitMatch[1], 10);
+        if (e.altKey){
+          e.preventDefault();
+          g.assignGroup(n);
+          return;
+        }
+        if (!e.ctrlKey && !e.metaKey){
+          e.preventDefault();
+          const now = performance.now();
+          const isDouble = g.lastGroupKeyPress.n === n && (now - g.lastGroupKeyPress.t) < 400;
+          g.selectGroup(n, isDouble);
+          g.lastGroupKeyPress = { n, t: now };
+          return;
+        }
+      }
+      if (e.key === "a" || e.key === "A"){ g.attackAll(); return; }
+      if (e.key === "s" || e.key === "S"){ document.getElementById("game-save").click(); return; }
+
+      const hotkey = e.key.toUpperCase();
+      const btn = document.querySelector('#cmd-grid .cmd-btn[data-hotkey="'+hotkey+'"]');
+      if (btn && !btn.disabled){ e.preventDefault(); btn.click(); }
+    });
+    document.addEventListener("keyup", (e) => {
+      const g = window.currentGame;
+      if (g && g.keysDown) g.keysDown.delete(e.key);
+    });
+
+    document.querySelectorAll(".grpbtn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const g = window.currentGame;
+        if (!g) return;
+        const n = parseInt(btn.dataset.group, 10);
+        const now = performance.now();
+        const isDouble = g.lastGroupKeyPress.n === n && (now - g.lastGroupKeyPress.t) < 400;
+        g.selectGroup(n, isDouble);
+        g.lastGroupKeyPress = { n, t: now };
+      });
+    });
+  }
+
+  _selectAt(x, y){
+    const unit = this.units.find(u => u.team === "player" && dist(u.x,u.y,x,y) < u.size + 6);
+    if (unit){ this.selected = [unit]; this._updateInfoPanel(); this._renderCommandPanel(); return; }
+    const bld = this.buildings.find(b => b.team === "player" &&
+      x >= b.x-b.size/2 && x <= b.x+b.size/2 && y >= b.y-b.size/2 && y <= b.y+b.size/2);
+    if (bld){ this.selected = [bld]; this._updateInfoPanel(); this._renderCommandPanel(); return; }
+    const anyUnit = this.units.find(u => (u.team === "player" || this._isVisibleAt(u.x,u.y)) && dist(u.x,u.y,x,y) < u.size + 6);
+    if (anyUnit){ this.selected = [anyUnit]; this._updateInfoPanel(); this._renderCommandPanel(); return; }
+    const anyBld = this.buildings.find(b => (b.team === "player" || this._isVisibleAt(b.x,b.y)) &&
+      x >= b.x-b.size/2 && x <= b.x+b.size/2 && y >= b.y-b.size/2 && y <= b.y+b.size/2);
+    if (anyBld){ this.selected = [anyBld]; this._updateInfoPanel(); this._renderCommandPanel(); return; }
+    this.selected = [];
+    this._updateInfoPanel();
+    this._renderCommandPanel();
+  }
+
+  _selectBox(box){
+    const found = this.units.filter(u => u.team === "player" &&
+      u.x >= box.x && u.x <= box.x+box.w && u.y >= box.y && u.y <= box.y+box.h);
+    if (found.length){ this.selected = found; this._updateInfoPanel(); this._renderCommandPanel(); }
+  }
+
+  _findDamagedFriendlyAt(x, y){
+    const hitUnit = this.units.find(u => u.team === "player" && u.hp < u.maxHp && dist(u.x,u.y,x,y) < u.size + 16);
+    if (hitUnit) return hitUnit;
+    const hitBld = this.buildings.find(b => b.team === "player" && b.hp < b.maxHp &&
+      x >= b.x-b.size/2-16 && x <= b.x+b.size/2+16 && y >= b.y-b.size/2-16 && y <= b.y+b.size/2+16);
+    return hitBld || null;
+  }
+
+  _commandSelected(x, y){
+    const prodKeys = ["hq","barracks","factory"];
+    if (this.selected.length && this.selected.every(o => o.team==="player" && !o.speed && prodKeys.indexOf(o.key)!==-1)){
+      this.selected.forEach(b => { b.rally = { x, y }; });
+      AudioFX.build();
+      showToast("집결지가 지정되었습니다");
+      return;
+    }
+
+    const movable = this.selected.filter(o => o.team === "player" && o.speed);
+    if (!movable.length) return;
+    const field = this.fields.find(f => dist(f.x,f.y,x,y) < f.size + 10);
+    const repairTarget = this._findDamagedFriendlyAt(x, y);
+    movable.forEach((u, i) => {
+      const offX = (i % 4) * 10 - 15;
+      const offY = Math.floor(i/4) * 10 - 5;
+      if (u.isEngineer && repairTarget && repairTarget !== u){
+        u.repairTarget = repairTarget;
+        u.harvestTarget = null;
+        u.targetX = repairTarget.x; u.targetY = repairTarget.y;
+        return;
+      }
+      u.repairTarget = null;
+      u.targetX = x + offX;
+      u.targetY = y + offY;
+      if (field && u.isWorker){ u.harvestTarget = field; }
+      else if (u.isWorker){ u.harvestTarget = null; }
+    });
+  }
+
+  /* ---------------- control groups ---------------- */
+  assignGroup(n){
+    const ids = this.selected.filter(o => o.team === "player" && o.id).map(o => o.id);
+    if (!ids.length){ showToast("편성할 대상이 없습니다"); return; }
+    this.groups[n] = ids;
+    showToast(n + "조에 " + ids.length + "기 편성되었습니다");
+    this._renderGroupBar();
+  }
+
+  _getGroupMembers(n){
+    const ids = this.groups[n] || [];
+    const alive = [];
+    ids.forEach(id => {
+      const u = this.units.find(x => x.id === id);
+      if (u){ alive.push(u); return; }
+      const b = this.buildings.find(x => x.id === id);
+      if (b) alive.push(b);
+    });
+    this.groups[n] = alive.map(o => o.id);
+    return alive;
+  }
+
+  selectGroup(n, centerCamera){
+    const members = this._getGroupMembers(n);
+    if (!members.length){ showToast(n + "조에 편성된 부대가 없습니다"); return; }
+    this.selected = members;
+    this._updateInfoPanel();
+    this._renderCommandPanel();
+    if (centerCamera){
+      let sx = 0, sy = 0;
+      members.forEach(m => { sx += m.x; sy += m.y; });
+      sx /= members.length; sy /= members.length;
+      this.camera.x = clamp(sx - this.viewportW/2, 0, WORLD_W - this.viewportW);
+      this.camera.y = clamp(sy - this.viewportH/2, 0, WORLD_H - this.viewportH);
+    }
+  }
+
+  _renderGroupBar(){
+    for (let n = 1; n <= 9; n++){
+      const el = document.getElementById("grp-" + n);
+      if (!el) continue;
+      const members = this._getGroupMembers(n);
+      el.textContent = n + (members.length ? (" (" + members.length + ")") : "");
+      el.classList.toggle("has-units", members.length > 0);
+    }
+  }
+
+  /* ---------------- fog of war ---------------- */
+  _fogIndex(x, y){
+    const cx = clamp(Math.floor(x / FOG_CELL), 0, FOG_COLS - 1);
+    const cy = clamp(Math.floor(y / FOG_CELL), 0, FOG_ROWS - 1);
+    return cy * FOG_COLS + cx;
+  }
+  _isVisibleAt(x, y){
+    return this.fogVisible[this._fogIndex(x, y)] === 1;
+  }
+  _recomputeFog(){
+    this.fogVisible.fill(0);
+    const sources = [
+      ...this.units.filter(u => u.team === "player"),
+      ...this.buildings.filter(b => b.team === "player")
+    ];
+    sources.forEach(s => {
+      const r = visionOf(s.key);
+      const minCol = clamp(Math.floor((s.x - r) / FOG_CELL), 0, FOG_COLS - 1);
+      const maxCol = clamp(Math.floor((s.x + r) / FOG_CELL), 0, FOG_COLS - 1);
+      const minRow = clamp(Math.floor((s.y - r) / FOG_CELL), 0, FOG_ROWS - 1);
+      const maxRow = clamp(Math.floor((s.y + r) / FOG_CELL), 0, FOG_ROWS - 1);
+      for (let row = minRow; row <= maxRow; row++){
+        for (let col = minCol; col <= maxCol; col++){
+          const wx = col * FOG_CELL + FOG_CELL/2, wy = row * FOG_CELL + FOG_CELL/2;
+          if (dist(s.x, s.y, wx, wy) <= r){
+            const idx = row * FOG_COLS + col;
+            this.fogVisible[idx] = 1;
+            this.fogExplored[idx] = 1;
+          }
+        }
+      }
+    });
+    for (let row = 0; row < FOG_ROWS; row++){
+      for (let col = 0; col < FOG_COLS; col++){
+        const idx = row * FOG_COLS + col;
+        this.fogCtx.clearRect(col, row, 1, 1);
+        if (this.fogVisible[idx]) continue;
+        this.fogCtx.fillStyle = this.fogExplored[idx] ? "rgba(5,3,2,0.55)" : "rgba(4,2,1,1)";
+        this.fogCtx.fillRect(col, row, 1, 1);
+      }
+    }
+  }
+
+  /* ---------------- production ---------------- */
+  produceUnit(key, silent){
+    const def = UNIT_DEFS[key];
+    if (!def) return false;
+    if (def.requires && !this.buildings.find(b => b.team === "player" && b.key === def.requires)){
+      if (!silent) showToast(BUILDING_DEFS[def.requires].name + "이(가) 필요합니다");
+      return false;
+    }
+    if (!canAffordCost(this, def.cost)){
+      if (!silent) showToast("자원이 부족합니다");
+      return false;
+    }
+    const queuedPop = this._queuedPopCount();
+    if (this.pop + queuedPop >= this.maxPop){
+      if (!silent) showToast("인구 수용 한계입니다. 주거단지를 건설하세요");
+      return false;
+    }
+
+    let building = null;
+    if (key === "worker"){
+      building = this.buildings.find(b => b.team === "player" && b.key === "hq");
+    } else if (key === "infantry" || key === "assault" || key === "sniper" || key === "flame" || key === "engineer"){
+      building = this.buildings.find(b => b.team === "player" && b.key === "barracks");
+    } else {
+      building = this.buildings.find(b => b.team === "player" && b.key === "factory");
+    }
+    if (!building){
+      if (!silent) showToast("해당 생산 건물이 없습니다");
+      return false;
+    }
+
+    payCost(this, def.cost);
+    building.lastKey = key;
+    building.queue.push({ kind:"unit", key, remaining: def.buildMs, total: def.buildMs, name: def.name });
+    this._updateTopUI();
+    this._renderQueuePanel();
+    return true;
+  }
+
+  constructBuilding(key, silent){
+    const def = BUILDING_DEFS[key];
+    if (!def) return false;
+    if (def.requires && !this.buildings.find(b => b.team==="player" && b.key===def.requires)){
+      if (!silent) showToast(BUILDING_DEFS[def.requires].name + "이(가) 필요합니다");
+      return false;
+    }
+    if (key !== "housing" && this.buildings.some(b => b.team==="player" && b.key===key)){
+      if (!silent) showToast("이미 건설되었습니다 (1개 제한)");
+      return false;
+    }
+    if (!canAffordCost(this, def.cost)){
+      if (!silent) showToast("자원이 부족합니다");
+      return false;
+    }
+    payCost(this, def.cost);
+    const hq = this.buildings.find(b => b.id === "hq");
+    hq.lastKey = key;
+    hq.queue.push({ kind:"building", key, remaining: def.buildMs, total: def.buildMs, name: def.name });
+    this._updateTopUI();
+    this._renderQueuePanel();
+    return true;
+  }
+
+  researchUpgrade(kind){
+    const def = UPGRADE_DEFS[kind];
+    const lvl = kind === "atk" ? this.atkLevel : this.defLevel;
+    if (lvl >= def.maxLevel){ showToast("이미 최대 레벨입니다"); return; }
+    if (!this.buildings.find(b => b.team==="player" && b.key==="lab")){
+      showToast("연구소가 필요합니다"); return;
+    }
+    const cost = { m: def.baseCost.m + def.costStep.m*lvl, g: def.baseCost.g + def.costStep.g*lvl };
+    if (!canAffordCost(this, cost)){ showToast("자원이 부족합니다"); return; }
+    payCost(this, cost);
+    if (kind === "atk"){ this.atkLevel++; this.playerAtkMult = 1 + this.atkLevel * def.perLevel; }
+    else { this.defLevel++; this.playerDmgReduction = this.defLevel * def.perLevel; }
+    showToast(def.name + " Lv." + (kind === "atk" ? this.atkLevel : this.defLevel) + " 완료");
+    this._updateTopUI();
+    this._renderCommandPanel();
+  }
+
+  attackAll(){
+    const enemyHq = this.buildings.find(b => b.id === "enemy_hq");
+    if (!enemyHq) return;
+    this.units.filter(u => u.team==="player" && !u.isWorker && !u.isEngineer).forEach(u => {
+      u.targetX = enemyHq.x + (Math.random()*40-20);
+      u.targetY = enemyHq.y + (Math.random()*40-20);
+      u.harvestTarget = null;
+    });
+    AudioFX.attack();
+    showToast("전원 총공격 명령!");
+  }
+
+  assignIdleWorkers(){
+    const idleWorkers = this.units.filter(u => u.team==="player" && u.isWorker && !u.harvestTarget);
+    if (!idleWorkers.length){ showToast("배치할 유휴 노동자가 없습니다"); return; }
+    idleWorkers.forEach(w => this._assignWorkerToField(w));
+    showToast(idleWorkers.length + "명의 노동자를 배치했습니다");
+  }
+
+  _assignWorkerToField(worker){
+    if (!this.fields.length) return;
+    let best = null, bestScore = Infinity;
+    this.fields.forEach(f => {
+      const count = this.units.filter(u => u.harvestTarget === f).length;
+      const score = count * 1000 + dist(worker.x, worker.y, f.x, f.y);
+      if (score < bestScore){ bestScore = score; best = f; }
+    });
+    if (best){
+      worker.harvestTarget = best;
+      worker.targetX = best.x + (Math.random()*20-10);
+      worker.targetY = best.y + (Math.random()*20-10);
+    }
+  }
+
+  _queuedPopCount(){
+    let n = 0;
+    this.buildings.forEach(b => { if (b.team==="player" && b.queue){ b.queue.forEach(q => { if (q.kind==="unit") n++; }); } });
+    return n;
+  }
+
+  /* ---------------- update loop ---------------- */
+  _loop(){
+    if (this.destroyed) return;
+    const now = performance.now();
+    const dt = Math.min(50, now - this.lastTick);
+    this.lastTick = now;
+    if (!this.paused && !this.gameOver){
+      this.elapsedMs += dt;
+      this._update(dt, now);
+    }
+    this._draw();
+    this.rafId = requestAnimationFrame(() => this._loop());
+  }
+
+  _blocked(x, y){
+    return this.obstacles.some(o => x > o.x && x < o.x+o.w && y > o.y && y < o.y+o.h);
+  }
+
+  _update(dt, now){
+    // 카메라 이동 (키보드 + 엣지 스크롤)
+    const pan = CAM_SPEED * dt;
+    if (this.keysDown.has("ArrowLeft")) this.camera.x -= pan;
+    if (this.keysDown.has("ArrowRight")) this.camera.x += pan;
+    if (this.keysDown.has("ArrowUp")) this.camera.y -= pan;
+    if (this.keysDown.has("ArrowDown")) this.camera.y += pan;
+    if (this.mouseInCanvas){
+      const edge = 26;
+      if (this.rawMouseX < edge) this.camera.x -= pan;
+      if (this.rawMouseX > this.viewportW - edge) this.camera.x += pan;
+      if (this.rawMouseY < edge) this.camera.y -= pan;
+      if (this.rawMouseY > this.viewportH - edge) this.camera.y += pan;
+    }
+    this.camera.x = clamp(this.camera.x, 0, WORLD_W - this.viewportW);
+    this.camera.y = clamp(this.camera.y, 0, WORLD_H - this.viewportH);
+
+    // 전장의 안개 재계산 (주기적으로만 — 매 프레임 계산 시 지연이 발생하므로 완화)
+    if (now - this._lastFogTick > 200){
+      this._lastFogTick = now;
+      this._recomputeFog();
+    }
+
+    // 생산 대기열 (+ 반복 생산)
+    this.buildings.forEach(b => {
+      if (b.team !== "player") return;
+      if (!b.queue) b.queue = [];
+      if (b.queue.length){
+        const job = b.queue[0];
+        job.remaining -= dt;
+        if (job.remaining <= 0){
+          b.queue.shift();
+          if (job.kind === "unit") this._spawnFinishedUnit(job.key, b);
+          else this._spawnFinishedBuilding(job.key);
+        }
+      }
+      if (this.autoRepeat && b.queue.length === 0 && b.lastKey){
+        if (UNIT_DEFS[b.lastKey]) this.produceUnit(b.lastKey, true);
+        else if (BUILDING_DEFS[b.lastKey]) this.constructBuilding(b.lastKey, true);
+      }
+    });
+
+    // 자동 교전(대기 중인 전투 유닛이 스스로 적을 탐지하고 접근)
+    this.units.forEach(u => {
+      if (u.baseAtk <= 0) return;
+      const idle = dist(u.x,u.y,u.targetX,u.targetY) < 4;
+      if (!idle) return;
+      if (u.team === "player" && !this.autoEngage) return;
+      const aggro = u.range + AGGRO_BONUS;
+      const foes = u.team === "player"
+        ? [...this.units.filter(e=>e.team==="enemy"), ...this.buildings.filter(e=>e.team==="enemy")]
+        : [...this.units.filter(e=>e.team==="player"), ...this.buildings.filter(e=>e.team==="player")];
+      let best = null, bd = Infinity;
+      foes.forEach(f => {
+        if (f.isAir && !u.canHitAir) return;
+        const d = dist(u.x,u.y,f.x,f.y);
+        if (d < aggro && d < bd){ bd = d; best = f; }
+      });
+      if (best){ u.targetX = best.x; u.targetY = best.y; }
+    });
+
+    // 적 파병대 집결 해제(뮤스터 완료 시 진격 개시)
+    this.units.forEach(u => {
+      if (u.team === "enemy" && u.mustering && now >= u.dispatchAt){
+        u.mustering = false;
+        const hq = this.buildings.find(b => b.id === "hq");
+        if (hq){ u.targetX = hq.x + (Math.random()*80-40); u.targetY = hq.y + (Math.random()*80-40); }
+      }
+    });
+
+    // 이동 (지형 충돌 처리)
+    this.units.forEach(u => {
+      const d = dist(u.x,u.y,u.targetX,u.targetY);
+      if (d > 3){
+        const stepX = (u.targetX-u.x)/d * u.speed * (dt/16.67);
+        const stepY = (u.targetY-u.y)/d * u.speed * (dt/16.67);
+        const nx = u.x+stepX, ny = u.y+stepY;
+        if (!this._blocked(nx, ny)){ u.x = nx; u.y = ny; }
+        else if (!this._blocked(nx, u.y)){ u.x = nx; }
+        else if (!this._blocked(u.x, ny)){ u.y = ny; }
+        u.x = clamp(u.x, 10, WORLD_W-10);
+        u.y = clamp(u.y, 10, WORLD_H-10);
+      }
+    });
+
+    // 노동자 채굴 (자원 + 보석 공용 로직, 자동 배치 포함)
+    const hq = this.buildings.find(b => b.id === "hq");
+    this.units.forEach(u => {
+      if (!u.isWorker) return;
+      if (!u.harvestTarget){
+        if (this.autoAssign) this._assignWorkerToField(u);
+        return;
+      }
+      const f = u.harvestTarget;
+      const dToField = dist(u.x,u.y,f.x,f.y);
+      if (!u.carrying && dToField < f.size + 12){
+        u.cargo += dt * 0.006;
+        if (u.cargo >= 8){
+          u.cargo = 0;
+          u.carrying = true;
+          if (hq){ u.targetX = hq.x; u.targetY = hq.y; }
+        }
+      } else if (u.carrying && hq){
+        const dToHq = dist(u.x,u.y,hq.x,hq.y);
+        if (dToHq < hq.size + 14){
+          if (f.type === "gem"){ this.gems += 6; this.sessionGems += 6; }
+          else { this.minerals += 8; this.sessionMinerals += 8; }
+          u.carrying = false;
+          u.targetX = f.x + (Math.random()*20-10);
+          u.targetY = f.y + (Math.random()*20-10);
+          this._updateTopUI();
+        }
+      }
+    });
+
+    // 공병 수리
+    this.units.forEach(u => {
+      if (!u.isEngineer || !u.repairTarget) return;
+      const t = u.repairTarget;
+      const alive = (t.hp !== undefined) && t.hp > 0 &&
+        (this.units.indexOf(t) !== -1 || this.buildings.indexOf(t) !== -1);
+      if (!alive || t.hp >= t.maxHp){ u.repairTarget = null; return; }
+      u.targetX = t.x; u.targetY = t.y;
+      const d = dist(u.x,u.y,t.x,t.y);
+      const reach = (t.size || 20) + 18;
+      if (d < reach){
+        const healAmt = REPAIR_RATE * dt / 1000;
+        const cost = healAmt * REPAIR_COST_PER_HP;
+        if (this.minerals >= cost){
+          t.hp = Math.min(t.maxHp, t.hp + healAmt);
+          this.minerals -= cost;
+          this.sessionRepaired += healAmt;
+        }
+      }
+    });
+
+    // 전투: 아군 유닛/방어보루 + 적 유닛/자본가 요새
+    const allCombat = [
+      ...this.units.filter(u => u.baseAtk > 0),
+      ...this.buildings.filter(b => BUILDING_DEFS[b.key] && BUILDING_DEFS[b.key].atk)
+    ];
+    allCombat.forEach(actor => {
+      actor.atkCooldown = (actor.atkCooldown || 0) - dt;
+      const atkVal = actor.baseAtk !== undefined ? actor.baseAtk : (BUILDING_DEFS[actor.key] ? BUILDING_DEFS[actor.key].atk : 0);
+      const rangeVal = actor.range !== undefined ? actor.range : (BUILDING_DEFS[actor.key] ? BUILDING_DEFS[actor.key].range : 0);
+      const canHitAir = actor.canHitAir !== undefined ? actor.canHitAir : (BUILDING_DEFS[actor.key] ? !!BUILDING_DEFS[actor.key].canHitAir : false);
+      if (!atkVal || actor.hp <= 0) return;
+
+      const enemies = actor.team === "player"
+        ? [...this.units.filter(u => u.team==="enemy"), ...this.buildings.filter(b => b.team==="enemy")]
+        : [...this.units.filter(u => u.team==="player"), ...this.buildings.filter(b => b.team==="player")];
+
+      let target = null, best = Infinity;
+      enemies.forEach(e => {
+        if (e.isAir && !canHitAir) return;
+        const d = dist(actor.x, actor.y, e.x, e.y);
+        if (d < rangeVal + (e.size||20) && d < best){ best = d; target = e; }
+      });
+      if (target && actor.atkCooldown <= 0){
+        let dmg = atkVal;
+        if (actor.team === "player") dmg *= this.playerAtkMult;
+        if (target.team === "player") dmg *= (1 - this.playerDmgReduction);
+        target.hp -= dmg;
+        actor.atkCooldown = 900;
+        if (target.team === "player" && target.id === "hq" && this.shakeEnabled){ this.shakeMs = 200; }
+      }
+    });
+
+    // 사망 정리 (+ 통계)
+    const deadEnemyUnits = this.units.filter(u => u.team === "enemy" && u.hp <= 0).length;
+    this.sessionKills += deadEnemyUnits;
+    this.units = this.units.filter(u => u.hp > 0);
+    const lostPlayerBuildings = this.buildings.filter(b => b.team==="player" && b.hp<=0 && b.id!=="hq");
+    if (lostPlayerBuildings.length) this.sessionBuildingLost = true;
+    this.buildings = this.buildings.filter(b => b.hp > 0 || b.id==="enemy_hq" || b.id==="hq");
+    this._recomputePop();
+
+    // 적 파병(습격) AI — 집결지에서 병력을 모은 뒤 지연 진격
+    if (now >= this.enemyNextWaveAt && !this.gameOver){
+      this._spawnEnemyWave(now);
+      this.enemyNextWaveAt = now + this.waveIntervalCurrent;
+    }
+    this.units.filter(u => u.team==="enemy" && !u.mustering).forEach(u => {
+      if (dist(u.x,u.y,u.targetX,u.targetY) < 6){
+        const phq = this.buildings.find(b => b.id === "hq");
+        if (phq){ u.targetX = phq.x + (Math.random()*30-15); u.targetY = phq.y + (Math.random()*30-15); }
+      }
+    });
+
+    if (this.shakeMs > 0) this.shakeMs = Math.max(0, this.shakeMs - dt);
+
+    this._checkWinLose();
+    this._tickUiThrottled(now);
+  }
+
+  _tickUiThrottled(now){
+    if (!this._lastUiTick || now - this._lastUiTick > 180){
+      this._lastUiTick = now;
+      this._updateTopUI();
+      this._renderQueuePanel();
+      this._updateInfoPanel();
+      this._renderGroupBar();
+    }
+  }
+
+  _recomputePop(){
+    let pop = 0, maxPop = 10;
+    this.units.forEach(u => { if (u.team==="player") pop++; });
+    this.buildings.forEach(b => {
+      if (b.team==="player" && b.key==="housing") maxPop += BUILDING_DEFS.housing.popBonus;
+    });
+    this.pop = pop;
+    this.maxPop = maxPop;
+  }
+
+  _spawnFinishedUnit(key, building){
+    const spawnX = building.x + (Math.random()*30-15) + 30;
+    const spawnY = building.y + (Math.random()*30-15) + 30;
+    const u = this._makeUnit(key, "player", spawnX, spawnY);
+    if (building.rally){
+      u.targetX = building.rally.x + (Math.random()*16-8);
+      u.targetY = building.rally.y + (Math.random()*16-8);
+      if (u.isWorker){
+        const field = this.fields.find(f => dist(f.x,f.y,building.rally.x,building.rally.y) < f.size + 14);
+        if (field) u.harvestTarget = field;
+      }
+    } else {
+      u.targetX = spawnX + (Math.random()*20-10);
+      u.targetY = spawnY + (Math.random()*20-10);
+    }
+    this.units.push(u);
+    if (u.isWorker && !u.harvestTarget && this.autoAssign) this._assignWorkerToField(u);
+    AudioFX.spawn();
+    showToast(u.name + " 생산 완료");
+  }
+
+  _spawnFinishedBuilding(key){
+    const def = BUILDING_DEFS[key];
+    const hq = this.buildings.find(b => b.id === "hq");
+    const count = this.buildings.filter(b => b.team==="player").length;
+    const col = count % 4, row = Math.floor(count/4);
+    const bx = hq.x + 90 + col*70;
+    const by = hq.y - 60 + row*70;
+    this.buildings.push({
+      id: nextId("b"), key, team:"player", name: def.name,
+      x: clamp(bx, 60, WORLD_W-60), y: clamp(by, 40, WORLD_H-40),
+      size:44, hp: def.hp, maxHp: def.hp, queue:[], rally:null
+    });
+    AudioFX.build();
+    showToast(def.name + " 건설 완료");
+  }
+
+  _spawnEnemyWave(now){
+    const cfg = this.cfg;
+    const enemyHq = this.buildings.find(b => b.id === "enemy_hq");
+    if (!enemyHq) return;
+    const rallyX = enemyHq.x - 160, rallyY = enemyHq.y;
+    for (let i = 0; i < cfg.waveSize; i++){
+      let key = "merc";
+      const roll = Math.random();
+      if (cfg.hasEliteGuard && roll < 0.14) key = "elite";
+      else if (cfg.hasHeli && roll < 0.24) key = "heli";
+      else if (cfg.hasScoutDrone && roll < 0.36) key = "drone";
+      else if (cfg.hasEnemySniper && roll < 0.48) key = "esniper";
+      else if (cfg.hasAssaultVehicle && roll < 0.60) key = "vehicle";
+      else if (roll < 0.8) key = "guard";
+      const sx = rallyX + (Math.random()*70-35), sy = rallyY + (Math.random()*90-45);
+      const u = this._makeUnit(key, "enemy", sx, sy);
+      u.targetX = sx; u.targetY = sy;
+      u.mustering = true;
+      u.dispatchAt = now + cfg.musterDelayMs;
+      this.units.push(u);
+    }
+    showToast("정찰 보고: 자본가 부대가 집결하고 있습니다");
+  }
+
+  _checkWinLose(){
+    if (this.gameOver) return;
+    const enemyHq = this.buildings.find(b => b.id === "enemy_hq");
+    const playerHq = this.buildings.find(b => b.id === "hq");
+    if (enemyHq && enemyHq.hp <= 0){ this.gameOver = true; this._onVictory(); return; }
+    if (!playerHq || playerHq.hp <= 0){ this.gameOver = true; this._onDefeat(); return; }
+  }
+
+  _flushStats(progress, isVictory){
+    progress.totalKills = (progress.totalKills || 0) + this.sessionKills;
+    progress.totalMinerals = (progress.totalMinerals || 0) + this.sessionMinerals;
+    progress.totalGems = (progress.totalGems || 0) + this.sessionGems;
+    progress.totalRepaired = (progress.totalRepaired || 0) + this.sessionRepaired;
+    if (isVictory && !this.sessionBuildingLost) progress.perfectDefenseAchieved = true;
+  }
+
+  _onVictory(){
+    AudioFX.victory();
+    const progress = DB.getProgress(this.username);
+    progress.unlockedStage = Math.max(progress.unlockedStage || 1, Math.min(STAGE_COUNT, this.stageIndex+1));
+    if (this.stageIndex === STAGE_COUNT) progress.finalCleared = true;
+    progress.bestTimeMs = (progress.bestTimeMs == null) ? this.elapsedMs : Math.min(progress.bestTimeMs, this.elapsedMs);
+    progress.highestDifficultyCleared = Math.max(progress.highestDifficultyCleared || 0, this.difficulty);
+    this._flushStats(progress, true);
+    DB.setProgress(this.username, progress);
+    document.getElementById("victory-text").textContent =
+      (this.stageIndex < STAGE_COUNT)
+        ? "동지들의 헌신으로 \"" + this.cfg.title + "\" 전선이 해방되었습니다. 혁명의 불길은 다음 전선으로 번져갑니다."
+        : "자본총수의 요새가 완전히 무너졌습니다. 인민해방전선의 최종 승리입니다, 동지!";
+    document.getElementById("victory-stats").textContent =
+      "소요 시간: " + fmtTime(this.elapsedMs) + " · 난이도 " + this.difficulty + " · 처치 " + this.sessionKills + "기";
+    document.getElementById("victory-next").style.display = this.stageIndex < STAGE_COUNT ? "inline-block" : "none";
+    document.getElementById("modal-victory").classList.remove("hidden");
+  }
+
+  _onDefeat(){
+    AudioFX.defeat();
+    const progress = DB.getProgress(this.username);
+    this._flushStats(progress, false);
+    DB.setProgress(this.username, progress);
+    document.getElementById("modal-defeat").classList.remove("hidden");
+  }
+
+  /* ---------------- save/restore snapshot ---------------- */
+  snapshot(){
+    return {
+      stageIndex: this.stageIndex,
+      difficulty: this.difficulty,
+      minerals: Math.floor(this.minerals),
+      gems: Math.floor(this.gems),
+      pop: this.pop,
+      maxPop: this.maxPop,
+      atkLevel: this.atkLevel,
+      defLevel: this.defLevel,
+      elapsedMs: this.elapsedMs,
+      autoAssign: this.autoAssign,
+      autoEngage: this.autoEngage,
+      autoRepeat: this.autoRepeat,
+      sessionKills: this.sessionKills,
+      sessionMinerals: this.sessionMinerals,
+      sessionGems: this.sessionGems,
+      sessionRepaired: this.sessionRepaired,
+      sessionBuildingLost: this.sessionBuildingLost,
+      groups: this.groups,
+      savedAt: Date.now(),
+      buildings: this.buildings.filter(b => b.team==="player" || b.id==="enemy_hq").map(b => ({
+        id:b.id, key:b.key, team:b.team, name:b.name, x:b.x, y:b.y, size:b.size, hp:b.hp, maxHp:b.maxHp, lastKey:b.lastKey, rally:b.rally || null
+      })),
+      units: this.units.filter(u => u.team==="player").map(u => ({
+        id:u.id, team:u.team, key:u.key, name:u.name, x:u.x, y:u.y, targetX:u.x, targetY:u.y,
+        size:u.size, hp:u.hp, maxHp:u.maxHp, baseAtk:u.baseAtk, range:u.range, speed:u.speed,
+        canHitAir:u.canHitAir, isAir:u.isAir, isWorker:u.isWorker, isEngineer:u.isEngineer,
+        cargo:0, carrying:false, mustering:false, dispatchAt:0, atkCooldown:0
+      }))
+    };
+  }
+
+  destroy(){
+    this.destroyed = true;
+    if (this.rafId) cancelAnimationFrame(this.rafId);
+  }
+
+  /* ---------------- UI rendering ---------------- */
+  _updateAutoButtons(){
+    const setBtn = (id, on, label) => {
+      const el = document.getElementById(id);
+      el.textContent = label + ": " + (on ? "ON" : "OFF");
+      el.classList.toggle("on", on);
+      el.classList.toggle("off", !on);
+    };
+    setBtn("toggle-autoassign", this.autoAssign, "자동 채굴");
+    setBtn("toggle-autoengage", this.autoEngage, "자동 교전");
+    setBtn("toggle-autorepeat", this.autoRepeat, "반복 생산");
+  }
+
+  _updateTopUI(){
+    document.getElementById("res-minerals").textContent = Math.floor(this.minerals);
+    document.getElementById("res-gems").textContent = Math.floor(this.gems);
+    document.getElementById("res-pop").textContent = this.pop;
+    document.getElementById("res-maxpop").textContent = this.maxPop;
+    const enemyHq = this.buildings.find(b => b.id === "enemy_hq");
+    document.getElementById("enemy-hp").textContent = enemyHq ? Math.max(0, Math.floor(enemyHq.hp)) : 0;
+    document.getElementById("game-elapsed").textContent = fmtTime(this.elapsedMs);
+
+    const now = performance.now();
+    const remain = clamp((this.enemyNextWaveAt - now) / this.waveIntervalCurrent, 0, 1);
+    document.getElementById("wavebar-fill").style.width = ((1-Math.min(1,Math.max(0,remain)))*100).toFixed(0) + "%";
+    document.getElementById("wavebar-lbl").textContent = "다음 습격까지 " + Math.max(0, Math.ceil((this.enemyNextWaveAt-now)/1000)) + "초";
+  }
+
+  _updateInfoPanel(){
+    const title = document.getElementById("sel-title");
+    const hpEl = document.getElementById("sel-hp");
+    const desc = document.getElementById("sel-desc");
+    const hpbar = document.getElementById("sel-hpbar");
+    if (!this.selected.length){
+      title.textContent = "선택 없음";
+      hpEl.textContent = "";
+      hpbar.style.width = "0%";
+      desc.textContent = "유닛이나 건물을 좌클릭하여 선택하세요.";
+      return;
+    }
+    if (this.selected.length > 1){
+      title.textContent = this.selected.length + "개 유닛 선택됨";
+      hpEl.textContent = "";
+      hpbar.style.width = "100%";
+      desc.textContent = "우클릭으로 이동·공격·채굴·수리 명령을 내리세요.";
+      return;
+    }
+    const o = this.selected[0];
+    title.textContent = o.name;
+    hpEl.textContent = "체력: " + Math.ceil(o.hp) + " / " + o.maxHp;
+    hpbar.style.width = clamp((o.hp/o.maxHp)*100,0,100) + "%";
+    let d = o.team === "player" ? "아군 세력" : "적군 세력";
+    if (o.mustering) d += " · 집결 중";
+    if (o.repairTarget) d += " · 수리 작업 중";
+    if (o.rally) d += " · 집결지 지정됨 (우클릭으로 재설정)";
+    desc.textContent = d;
+  }
+
+  _renderQueuePanel(){
+    const list = document.getElementById("queue-list");
+    let html = "";
+    this.buildings.forEach(b => {
+      if (b.team !== "player" || !b.queue || !b.queue.length) return;
+      b.queue.slice(0,3).forEach((q, idx) => {
+        const pct = clamp(100 - (q.remaining/q.total)*100, 0, 100);
+        html += '<div class="queue-item">' + (idx===0?"⏳ ":"⏸ ") + q.name +
+          '<div class="qbar"><i style="width:' + pct.toFixed(0) + '%;"></i></div></div>';
+      });
+    });
+    list.innerHTML = html || '<div style="color:#5c503a;">대기중인 작업 없음</div>';
+  }
+
+  _renderCommandPanel(){
+    const grid = document.getElementById("cmd-grid");
+    grid.innerHTML = "";
+    const HOTKEYS = ["Q","W","E","R","T","Y","U","I","O","P"];
+    let hotkeyIdx = 0;
+    const addBtn = (label, sub, onClick, disabled) => {
+      const hotkey = HOTKEYS[hotkeyIdx++] || "";
+      const b = document.createElement("button");
+      b.className = "cmd-btn";
+      if (hotkey) b.dataset.hotkey = hotkey;
+      b.innerHTML = (hotkey ? '<span class="hotkey-badge">'+hotkey+'</span>' : "") + label + "<small>" + sub + "</small>";
+      b.disabled = !!disabled;
+      b.onclick = onClick;
+      grid.appendChild(b);
+    };
+
+    if (this.currentTab === "units"){
+      addBtn("노동자", costText(UNIT_DEFS.worker.cost), () => this.produceUnit("worker"));
+      addBtn("공병", costText(UNIT_DEFS.engineer.cost), () => this.produceUnit("engineer"));
+      addBtn("혁명보병", costText(UNIT_DEFS.infantry.cost), () => this.produceUnit("infantry"));
+      addBtn("돌격대원", costText(UNIT_DEFS.assault.cost), () => this.produceUnit("assault"));
+      addBtn("화염방사병", costText(UNIT_DEFS.flame.cost), () => this.produceUnit("flame"));
+      const hasLab = this.buildings.some(b=>b.team==="player"&&b.key==="lab");
+      addBtn("저격수", costText(UNIT_DEFS.sniper.cost) + (hasLab?"":" · 연구소 필요"), () => this.produceUnit("sniper"), !hasLab);
+      const hasFactory = this.buildings.some(b=>b.team==="player"&&b.key==="factory");
+      addBtn("로켓병", costText(UNIT_DEFS.rocket.cost) + (hasFactory?"":" · 병기창 필요"), () => this.produceUnit("rocket"), !hasFactory);
+      addBtn("인민전차", costText(UNIT_DEFS.tank.cost) + (hasFactory?"":" · 병기창 필요"), () => this.produceUnit("tank"), !hasFactory);
+      addBtn("대공포병", costText(UNIT_DEFS.aa.cost) + (hasFactory?"":" · 병기창 필요"), () => this.produceUnit("aa"), !hasFactory);
+      addBtn("전원 총공격", "적 요새로 돌격", () => this.attackAll());
+    } else if (this.currentTab === "build"){
+      addBtn("주거단지", costText(BUILDING_DEFS.housing.cost) + " · 인구+8", () => this.constructBuilding("housing"));
+      addBtn("사상교육소", costText(BUILDING_DEFS.barracks.cost), () => this.constructBuilding("barracks"));
+      const hasBarracks = this.buildings.some(b=>b.team==="player"&&b.key==="barracks");
+      addBtn("병기창", costText(BUILDING_DEFS.factory.cost) + (hasBarracks?"":" · 교육소 필요"), () => this.constructBuilding("factory"), !hasBarracks);
+      addBtn("방어보루", costText(BUILDING_DEFS.bunker.cost), () => this.constructBuilding("bunker"));
+      addBtn("연구소", costText(BUILDING_DEFS.lab.cost), () => this.constructBuilding("lab"));
+    } else if (this.currentTab === "tech"){
+      const hasLab = this.buildings.some(b=>b.team==="player"&&b.key==="lab");
+      const atkCost = { m: UPGRADE_DEFS.atk.baseCost.m + UPGRADE_DEFS.atk.costStep.m*this.atkLevel, g: UPGRADE_DEFS.atk.baseCost.g + UPGRADE_DEFS.atk.costStep.g*this.atkLevel };
+      const defCost = { m: UPGRADE_DEFS.def.baseCost.m + UPGRADE_DEFS.def.costStep.m*this.defLevel, g: UPGRADE_DEFS.def.baseCost.g + UPGRADE_DEFS.def.costStep.g*this.defLevel };
+      addBtn("공격력 강화", "Lv." + this.atkLevel + "/3 · " + costText(atkCost) + (hasLab?"":" · 연구소 필요"),
+        () => this.researchUpgrade("atk"), !hasLab || this.atkLevel>=3);
+      addBtn("방어력 강화", "Lv." + this.defLevel + "/3 · " + costText(defCost) + (hasLab?"":" · 연구소 필요"),
+        () => this.researchUpgrade("def"), !hasLab || this.defLevel>=3);
+    }
+  }
+
+  setTab(tab){
+    this.currentTab = tab;
+    ["units","build","tech"].forEach(t => {
+      document.getElementById("tab-"+t).classList.toggle("active-tab", t===tab);
+    });
+    this._renderCommandPanel();
+  }
+
+  /* ---------------- drawing ---------------- */
+  _draw(){
+    const ctx = this.ctx;
+    ctx.clearRect(0,0,this.viewportW,this.viewportH);
+    ctx.fillStyle = "#181009";
+    ctx.fillRect(0,0,this.viewportW,this.viewportH);
+
+    ctx.save();
+    let shakeX = 0, shakeY = 0;
+    if (this.shakeMs > 0){
+      const power = 4 * (this.shakeMs / 200);
+      shakeX = (Math.random()*2-1)*power; shakeY = (Math.random()*2-1)*power;
+    }
+    ctx.translate(-this.camera.x + shakeX, -this.camera.y + shakeY);
+
+    // 지형 (장애물)
+    this.obstacles.forEach(o => {
+      ctx.fillStyle = "#2c261f";
+      ctx.fillRect(o.x, o.y, o.w, o.h);
+      ctx.strokeStyle = "#4a4032";
+      ctx.strokeRect(o.x, o.y, o.w, o.h);
+      ctx.fillStyle = "#3a3226";
+      ctx.fillRect(o.x+10, o.y+10, o.w-20, o.h-20);
+    });
+
+    // 자원 지대
+    this.fields.forEach(f => {
+      ctx.fillStyle = f.type === "gem" ? "#5ad1e6" : "#d8b23a";
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.size/2, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = f.type === "gem" ? "#1c6a78" : "#8a6a1a"; ctx.stroke();
+      ctx.fillStyle = "#1a1209"; ctx.font = "10px sans-serif";
+      ctx.fillText(f.label, f.x-24, f.y+4);
+    });
+
+    // 건물
+    this.buildings.forEach(b => {
+      if (b.team === "enemy" && !this._isVisibleAt(b.x, b.y)) return;
+      ctx.fillStyle = b.team === "player" ? "#a3231f" : "#2b3a7a";
+      ctx.fillRect(b.x-b.size/2, b.y-b.size/2, b.size, b.size);
+      ctx.strokeStyle = "#e0b23c";
+      ctx.strokeRect(b.x-b.size/2, b.y-b.size/2, b.size, b.size);
+      const w = b.size;
+      const pct = clamp(b.hp/b.maxHp,0,1);
+      ctx.fillStyle = "#2a1210"; ctx.fillRect(b.x-w/2, b.y-b.size/2-9, w, 4);
+      ctx.fillStyle = pct>0.4 ? "#5f9a5a" : "#c0392b"; ctx.fillRect(b.x-w/2, b.y-b.size/2-9, w*pct, 4);
+      ctx.fillStyle = "#f0e2c0"; ctx.font = "10px sans-serif";
+      ctx.fillText(b.name, b.x-b.size/2, b.y-b.size/2-13);
+      if (b.queue && b.queue.length){
+        ctx.fillStyle = "#ffd76a"; ctx.fillText("⚙"+b.queue.length, b.x+b.size/2-14, b.y+4);
+      }
+    });
+
+    // 유닛
+    this.units.forEach(u => {
+      if (u.team === "enemy" && !this._isVisibleAt(u.x, u.y)) return;
+      ctx.fillStyle = u.team === "player"
+        ? ((u.isWorker || u.isEngineer) ? "#ffd76a" : "#e0b23c")
+        : (u.isAir ? "#ff9d9d" : "#6a7fd6");
+      ctx.beginPath(); ctx.arc(u.x, u.y, u.size, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = u.mustering ? "#ffe08a" : "#241a10";
+      ctx.lineWidth = u.mustering ? 2 : 1; ctx.stroke();
+
+      const pct = clamp(u.hp/u.maxHp,0,1);
+      ctx.fillStyle = "#2a1210"; ctx.fillRect(u.x-u.size, u.y-u.size-8, u.size*2, 3);
+      ctx.fillStyle = pct>0.4 ? "#5f9a5a" : "#c0392b"; ctx.fillRect(u.x-u.size, u.y-u.size-8, u.size*2*pct, 3);
+
+      if (this.selected.indexOf(u) !== -1){
+        ctx.strokeStyle = "#3ee23e";
+        ctx.beginPath(); ctx.arc(u.x, u.y, u.size+3, 0, Math.PI*2); ctx.stroke();
+      }
+      if (u.carrying){
+        ctx.fillStyle = "#5ad1ff";
+        ctx.beginPath(); ctx.arc(u.x, u.y-u.size-2, 3, 0, Math.PI*2); ctx.fill();
+      }
+      if (u.repairTarget){
+        ctx.fillStyle = "#8fffb0";
+        ctx.fillText("🔧", u.x-6, u.y-u.size-10);
+      }
+    });
+
+    // 전장의 안개 오버레이 (미탐색: 완전 차단 / 탐색했으나 시야 밖: 반투명)
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(this.fogCanvas, 0, 0, FOG_COLS, FOG_ROWS, 0, 0, WORLD_W, WORLD_H);
+    ctx.imageSmoothingEnabled = true;
+
+    // 집결지 깃발 (안개와 무관하게 항상 표시 — 아군의 명령 정보)
+    this.buildings.forEach(b => {
+      if (b.team !== "player" || !b.rally) return;
+      const rx = b.rally.x, ry = b.rally.y;
+      ctx.strokeStyle = "#e0b23c"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(rx, ry+14); ctx.lineTo(rx, ry-14); ctx.stroke();
+      ctx.fillStyle = "#a3231f";
+      ctx.beginPath();
+      ctx.moveTo(rx, ry-14); ctx.lineTo(rx+15, ry-9); ctx.lineTo(rx, ry-4); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#241a10"; ctx.stroke();
+    });
+
+    if (this.selectionBox){
+      ctx.strokeStyle = "#3ee23e";
+      ctx.strokeRect(this.selectionBox.x, this.selectionBox.y, this.selectionBox.w, this.selectionBox.h);
+    }
+    ctx.restore();
+
+    this._drawMinimap();
+  }
+
+  _drawMinimap(){
+    const ctx = this.ctx;
+    const mm = minimapGeom(this.viewportW);
+    ctx.fillStyle = "rgba(10,7,5,0.8)";
+    ctx.fillRect(mm.x, mm.y, mm.w, mm.h);
+    ctx.strokeStyle = "#5c2a20";
+    ctx.strokeRect(mm.x, mm.y, mm.w, mm.h);
+    const sx = mm.w / WORLD_W, sy = mm.h / WORLD_H;
+
+    this.obstacles.forEach(o => {
+      const cx = o.x + o.w/2, cy = o.y + o.h/2;
+      if (!this.fogExplored[this._fogIndex(cx, cy)]) return;
+      ctx.fillStyle = "rgba(80,70,55,0.7)";
+      ctx.fillRect(mm.x + o.x*sx, mm.y + o.y*sy, Math.max(1,o.w*sx), Math.max(1,o.h*sy));
+    });
+    this.buildings.forEach(b => {
+      if (b.team === "enemy" && !this._isVisibleAt(b.x, b.y)) return;
+      ctx.fillStyle = b.team === "player" ? "#e0b23c" : "#6a7fd6";
+      ctx.fillRect(mm.x + b.x*sx - 2, mm.y + b.y*sy - 2, 4, 4);
+    });
+    this.units.forEach(u => {
+      if (u.team === "enemy" && !this._isVisibleAt(u.x, u.y)) return;
+      ctx.fillStyle = u.team === "player" ? "#ffd76a" : "#ff9d9d";
+      ctx.fillRect(mm.x + u.x*sx - 1, mm.y + u.y*sy - 1, 2, 2);
+    });
+
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(this.fogCanvas, 0, 0, FOG_COLS, FOG_ROWS, mm.x, mm.y, mm.w, mm.h);
+    ctx.imageSmoothingEnabled = true;
+
+    const rx = mm.x + this.camera.x*sx, ry = mm.y + this.camera.y*sy;
+    ctx.strokeStyle = "#ffffff";
+    ctx.strokeRect(rx, ry, this.viewportW*sx, this.viewportH*sy);
+
+    ctx.fillStyle = "#cbb98d";
+    ctx.font = "9px sans-serif";
+    ctx.fillText("전황도 (클릭 이동)", mm.x + 4, mm.y + mm.h - 4);
+  }
+}
+
+/* =========================================================================
+   화면 전환 / 앱 상태
+   ========================================================================= */
+let currentUser = null;
+let selectedStageForStart = null;
+let selectedDifficulty = 1;
+window.currentGame = null;
+
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+function stopCurrentGame(){
+  if (window.currentGame){
+    window.currentGame.destroy();
+    window.currentGame = null;
+  }
+}
+
+/* ---------- 로그인 / 등록 ---------- */
+document.getElementById("go-register").onclick = () => { showScreen("screen-register"); document.getElementById("reg-msg").textContent=""; };
+document.getElementById("go-login").onclick = () => { showScreen("screen-login"); document.getElementById("login-msg").textContent=""; };
+
+document.getElementById("login-submit").onclick = () => {
+  const u = document.getElementById("login-username").value.trim();
+  const p = document.getElementById("login-password").value;
+  const msg = document.getElementById("login-msg");
+  if (!u || !p){ msg.textContent = "등록번호와 암구호를 모두 입력하십시오."; msg.classList.remove("ok"); return; }
+  const res = DB.login(u, p);
+  if (!res.ok){
+    msg.classList.remove("ok");
+    msg.textContent = res.reason === "nouser" ? "등록되지 않은 동지입니다." : "암구호가 일치하지 않습니다.";
+    return;
+  }
+  msg.classList.add("ok"); msg.textContent = "로그인 성공.";
+  currentUser = u;
+  enterMenu();
+};
+
+document.getElementById("reg-submit").onclick = () => {
+  const u = document.getElementById("reg-username").value.trim();
+  const p = document.getElementById("reg-password").value;
+  const p2 = document.getElementById("reg-password2").value;
+  const msg = document.getElementById("reg-msg");
+  msg.classList.remove("ok");
+  if (u.length < 3){ msg.textContent = "등록번호는 3자 이상이어야 합니다."; return; }
+  if (p.length < 4){ msg.textContent = "암구호는 4자 이상이어야 합니다."; return; }
+  if (p !== p2){ msg.textContent = "암구호가 일치하지 않습니다."; return; }
+  const res = DB.register(u, p);
+  if (!res.ok){ msg.textContent = "이미 등록된 동지 번호입니다."; return; }
+  msg.classList.add("ok"); msg.textContent = "등록 완료! 로그인해 주십시오.";
+  setTimeout(() => { showScreen("screen-login"); document.getElementById("login-username").value = u; }, 700);
+};
+
+document.getElementById("login-password").addEventListener("keydown", e => { if (e.key==="Enter") document.getElementById("login-submit").click(); });
+document.getElementById("reg-password2").addEventListener("keydown", e => { if (e.key==="Enter") document.getElementById("reg-submit").click(); });
+
+/* ---------- 메뉴 ---------- */
+function enterMenu(){
+  document.getElementById("menu-username").textContent = currentUser;
+  const prog = DB.getProgress(currentUser);
+  document.getElementById("menu-progress").textContent = Math.min(prog.unlockedStage, STAGE_COUNT);
+  const hasSave = !!DB.getSave(currentUser);
+  document.getElementById("menu-continue").disabled = !hasSave;
+  document.getElementById("menu-continue").textContent = hasSave ? "이어서 지휘하기 (중간 저장 불러오기)" : "이어서 지휘하기 (저장 데이터 없음)";
+  showScreen("screen-menu");
+}
+
+document.getElementById("menu-logout").onclick = () => {
+  stopCurrentGame();
+  currentUser = null;
+  document.getElementById("login-username").value = "";
+  document.getElementById("login-password").value = "";
+  document.getElementById("login-msg").textContent = "";
+  showScreen("screen-login");
+};
+
+document.getElementById("menu-howto").onclick = () => showScreen("screen-howto");
+document.getElementById("howto-back").onclick = () => showScreen("screen-menu");
+
+document.getElementById("menu-achievements").onclick = () => { renderAchievements(); showScreen("screen-achievements"); };
+document.getElementById("ach-back").onclick = () => showScreen("screen-menu");
+function renderAchievements(){
+  const prog = DB.getProgress(currentUser);
+  const grid = document.getElementById("ach-grid");
+  grid.innerHTML = "";
+  ACHIEVEMENT_DEFS.forEach(a => {
+    const unlocked = a.check(prog);
+    const tile = document.createElement("div");
+    tile.className = "ach-tile" + (unlocked ? " unlocked" : "");
+    tile.innerHTML = '<span class="amark">' + (unlocked ? "🎖️" : "🔒") + '</span>' +
+      '<div class="at">' + a.title + '</div><div class="ad">' + a.desc + '</div>';
+    grid.appendChild(tile);
+  });
+}
+
+document.getElementById("menu-settings").onclick = () => {
+  document.getElementById("setting-sound").checked = APP_SETTINGS.sound !== false;
+  document.getElementById("setting-shake").checked = APP_SETTINGS.shake !== false;
+  showScreen("screen-settings");
+};
+document.getElementById("settings-back").onclick = () => showScreen("screen-menu");
+document.getElementById("setting-sound").addEventListener("change", (e) => {
+  APP_SETTINGS.sound = e.target.checked;
+  AudioFX.enabled = APP_SETTINGS.sound;
+  saveSettings(APP_SETTINGS);
+});
+document.getElementById("setting-shake").addEventListener("change", (e) => {
+  APP_SETTINGS.shake = e.target.checked;
+  saveSettings(APP_SETTINGS);
+  if (window.currentGame) window.currentGame.shakeEnabled = APP_SETTINGS.shake;
+});
+
+document.getElementById("menu-newgame").onclick = () => { openStageSelect(); };
+
+document.getElementById("menu-continue").onclick = () => {
+  const saved = DB.getSave(currentUser);
+  if (!saved) return;
+  startGame(saved.stageIndex, saved.difficulty, saved);
+};
+
+/* ---------- 스테이지 선택 ---------- */
+function openStageSelect(){
+  selectedStageForStart = null;
+  const prog = DB.getProgress(currentUser);
+  const grid = document.getElementById("stage-grid");
+  grid.innerHTML = "";
+  for (let i = 1; i <= STAGE_COUNT; i++){
+    const locked = i > prog.unlockedStage;
+    const tile = document.createElement("div");
+    tile.className = "stage-tile" + (locked ? " locked" : "") + (i < prog.unlockedStage ? " cleared" : "");
+    tile.innerHTML = '<div class="n">' + i + '</div><div class="t">' + STAGE_INFO[i-1].title + '</div>';
+    if (!locked){
+      tile.onclick = () => {
+        document.querySelectorAll(".stage-tile").forEach(t => t.classList.remove("selected"));
+        tile.classList.add("selected");
+        selectedStageForStart = i;
+        document.getElementById("side-title").textContent = "전선 " + i + " · " + STAGE_INFO[i-1].title;
+        document.getElementById("side-briefing").textContent = STAGE_INFO[i-1].brief;
+        document.getElementById("side-intel").textContent = stageIntelText(stageConfig(i));
+        document.getElementById("stage-start").disabled = false;
+      };
+    }
+    grid.appendChild(tile);
+  }
+  document.getElementById("side-title").textContent = "전선을 선택하십시오";
+  document.getElementById("side-briefing").textContent = "좌측 목록에서 스테이지를 클릭하면 작전 개요가 표시됩니다.";
+  document.getElementById("side-intel").textContent = "";
+  document.getElementById("stage-start").disabled = true;
+  document.getElementById("diff-range").value = 1;
+  selectedDifficulty = 1;
+  document.getElementById("diff-value").textContent = "1";
+  updateDiffDesc();
+  showScreen("screen-stage-select");
+}
+
+document.getElementById("diff-range").addEventListener("input", (e) => {
+  selectedDifficulty = parseInt(e.target.value, 10);
+  document.getElementById("diff-value").textContent = String(selectedDifficulty);
+  updateDiffDesc();
+});
+function updateDiffDesc(){
+  const m = difficultyMultipliers(selectedDifficulty);
+  document.getElementById("diff-desc").textContent =
+    "적 체력 x" + m.hpMult.toFixed(2) + " · 적 공격력 x" + m.dmgMult.toFixed(2) + " · 파병 속도 x" + (1/m.waveMult).toFixed(2) + " (완만한 곡선으로 조정됨)";
+}
+
+document.getElementById("stage-back").onclick = () => enterMenu();
+document.getElementById("stage-start").onclick = () => {
+  if (!selectedStageForStart) return;
+  startGame(selectedStageForStart, selectedDifficulty, null);
+};
+
+/* ---------- 게임 시작/조작 ---------- */
+function startGame(stageIndex, difficulty, savedState){
+  stopCurrentGame();
+  document.getElementById("modal-victory").classList.add("hidden");
+  document.getElementById("modal-defeat").classList.add("hidden");
+  document.getElementById("game-stage-num").textContent = stageIndex;
+  document.getElementById("game-stage-title").textContent = STAGE_INFO[stageIndex-1].title;
+  document.getElementById("game-diff-num").textContent = difficulty;
+  showScreen("screen-game");
+  window.currentGame = new Game(currentUser, stageIndex, difficulty, savedState);
+}
+
+document.getElementById("tab-units").onclick = () => window.currentGame && window.currentGame.setTab("units");
+document.getElementById("tab-build").onclick = () => window.currentGame && window.currentGame.setTab("build");
+document.getElementById("tab-tech").onclick = () => window.currentGame && window.currentGame.setTab("tech");
+
+document.getElementById("toggle-autoassign").onclick = () => {
+  if (!window.currentGame) return;
+  window.currentGame.autoAssign = !window.currentGame.autoAssign;
+  window.currentGame._updateAutoButtons();
+};
+document.getElementById("toggle-autoengage").onclick = () => {
+  if (!window.currentGame) return;
+  window.currentGame.autoEngage = !window.currentGame.autoEngage;
+  window.currentGame._updateAutoButtons();
+};
+document.getElementById("toggle-autorepeat").onclick = () => {
+  if (!window.currentGame) return;
+  window.currentGame.autoRepeat = !window.currentGame.autoRepeat;
+  window.currentGame._updateAutoButtons();
+};
+document.getElementById("btn-assign-idle").onclick = () => {
+  if (window.currentGame) window.currentGame.assignIdleWorkers();
+};
+
+document.getElementById("game-save").onclick = () => {
+  if (!window.currentGame) return;
+  const snap = window.currentGame.snapshot();
+  DB.setSave(currentUser, snap);
+  showToast("진행 상황이 인민 기록보관소에 저장되었습니다.");
+};
+
+document.getElementById("game-menu").onclick = () => {
+  if (window.currentGame && !window.currentGame.gameOver){
+    const ok = confirm("저장하지 않은 진행 상황은 사라집니다. 정말 메뉴로 돌아가시겠습니까?");
+    if (!ok) return;
+  }
+  stopCurrentGame();
+  enterMenu();
+};
+
+document.getElementById("victory-next").onclick = () => {
+  document.getElementById("modal-victory").classList.add("hidden");
+  const next = window.currentGame.stageIndex + 1;
+  const diff = window.currentGame.difficulty;
+  DB.clearSave(currentUser);
+  stopCurrentGame();
+  startGame(next, diff, null);
+};
+document.getElementById("victory-menu").onclick = () => {
+  document.getElementById("modal-victory").classList.add("hidden");
+  DB.clearSave(currentUser);
+  stopCurrentGame();
+  enterMenu();
+};
+document.getElementById("defeat-retry").onclick = () => {
+  document.getElementById("modal-defeat").classList.add("hidden");
+  const stage = window.currentGame.stageIndex;
+  const diff = window.currentGame.difficulty;
+  stopCurrentGame();
+  startGame(stage, diff, null);
+};
+document.getElementById("defeat-menu").onclick = () => {
+  document.getElementById("modal-defeat").classList.add("hidden");
+  stopCurrentGame();
+  enterMenu();
+};
+
+/* ---------- 초기 화면 ---------- */
+showScreen("screen-login");
+
+/* =========================================================================
+   확장팩: 지휘관 경제 / 해금 병력 / 적 전략 AI / 로컬 관리자 모드
+   단일 HTML 게임이므로 보상과 관리자 상태는 이 브라우저에만 저장됩니다.
+   ========================================================================= */
+(function installCommandExpansion(){
+  const ADMIN_ID = "admin";
+  const ADMIN_PASSWORD = null;
+  const BASE_UNITS = ["worker", "infantry", "assault"];
+  const CHARACTER_SHOP = {
+    engineer:{name:"공병", icon:"🔧", price:80, desc:"수리와 전선 유지에 특화"},
+    flame:{name:"화염방사병", icon:"🔥", price:130, desc:"근거리 고화력 돌격병"},
+    sniper:{name:"저격수", icon:"🎯", price:230, desc:"장거리 정밀 타격"},
+    rocket:{name:"로켓병", icon:"🚀", price:280, desc:"중장갑 파괴 전문"},
+    tank:{name:"인민전차", icon:"🛡️", price:380, desc:"전선을 밀어내는 중장갑"},
+    aa:{name:"대공포병", icon:"🦅", price:330, desc:"드론·헬기 대응"},
+    medic:{name:"의무병", icon:"➕", price:180, desc:"빠른 기동의 지원 병력"},
+    commander:{name:"전선지휘관", icon:"⭐", price:480, desc:"강력한 최정예 지휘 유닛"},
+    mech:{name:"강습기갑", icon:"🤖", price:560, desc:"느리지만 압도적인 기갑 병력"},
+    scout:{name:"정찰 드론", icon:"🛰️", price:260, desc:"빠른 정찰 및 공중 교전"}
+  };
+
+  /* 새 캐릭터는 기존 생산/전투/안개 시스템을 그대로 공유한다. */
+  Object.assign(UNIT_DEFS, {
+    medic:     {name:"의무병",       cost:{m:38,g:8},  buildMs:6200, hp:900,  atk:145, range:55,  speed:1.9, canHitAir:false, requires:"barracks"},
+    commander: {name:"전선지휘관",   cost:{m:85,g:35}, buildMs:11000,hp:2600, atk:460, range:95,  speed:1.45,canHitAir:false, requires:"barracks"},
+    mech:      {name:"강습기갑",     cost:{m:95,g:45}, buildMs:12000,hp:4600, atk:510, range:78,  speed:1.05,canHitAir:false, requires:"factory"},
+    scout:     {name:"정찰 드론",    cost:{m:48,g:22}, buildMs:7600, hp:780,  atk:230, range:105, speed:2.45,canHitAir:true, isAir:true, requires:"factory"}
+  });
+  Object.assign(BUILDING_DEFS, {
+    enemy_barracks:{name:"적 훈련소", hp:1500},
+    enemy_factory:{name:"적 병기창", hp:1900},
+    enemy_lab:{name:"적 연구소", hp:1300},
+    enemy_bunker:{name:"적 방어탑", hp:1200, atk:32, range:125, canHitAir:true}
+  });
+
+  const oldLogin = DB.login.bind(DB);
+  DB.login = function(username, password){
+    if (false && username === ADMIN_ID && password === ADMIN_PASSWORD){
+      const p = this.getProgress(username);
+      p.adminVerified = true;
+      p.warMoney = Math.max(p.warMoney || 0, 99999);
+      p.unlockedCharacters = Object.keys(CHARACTER_SHOP);
+      p.speedLevel = 3;
+      this.setProgress(username, p);
+      return {ok:true, admin:true};
+    }
+    return oldLogin(username, password);
+  };
+  const oldProgress = DB.getProgress.bind(DB);
+  DB.getProgress = function(username){
+    const p = oldProgress(username);
+    if (!Array.isArray(p.unlockedCharacters)) p.unlockedCharacters = [];
+    if (typeof p.warMoney !== "number") p.warMoney = 0;
+    if (typeof p.speedLevel !== "number") p.speedLevel = 0;
+    return p;
+  };
+
+  function getProgress(){ return DB.getProgress(currentUser); }
+  function isAdmin(){ return currentUser === ADMIN_ID && !!getProgress().adminVerified; }
+  function unitUnlocked(key){ return BASE_UNITS.indexOf(key) >= 0 || getProgress().unlockedCharacters.indexOf(key) >= 0 || isAdmin(); }
+  function moneyText(){ return "⚔ 전쟁 자금: " + getProgress().warMoney.toLocaleString(); }
+  function allCharactersUnlocked(){ return Object.keys(CHARACTER_SHOP).every(k => unitUnlocked(k)); }
+
+  const css = document.createElement("style");
+  css.textContent = `
+    .credit-strip{margin:0 30px 15px;padding:8px 10px;border:1px solid #5c2a20;background:#100c0a;color:#c9b98e;font-size:12px;text-align:center}
+    .credit-strip b{color:#ffd76a}.war-money{color:#ffd76a!important}.admin-mark{color:#9be08f;font-weight:bold}
+    #screen-armory .armory-wrap{width:860px;max-width:94%;margin:0 auto 24px}.armory-top{display:flex;gap:12px;align-items:stretch;margin-bottom:14px}
+    .armory-wallet,.speed-card{flex:1;border:1px solid #e0b23c;background:#100c0a;padding:14px;color:#d8c79a;font-size:13px;line-height:1.55}.armory-wallet b,.speed-card b{color:#ffd76a;font-size:16px}
+    .char-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.char-card{border:1px solid #5c2a20;background:#100c0a;padding:12px;min-height:135px;display:flex;flex-direction:column;gap:6px}
+    .char-card.unlocked{border-color:#5f9a5a}.char-card h3{font-size:14px;color:#ffd76a}.char-card p{font-size:11px;color:#b6a582;line-height:1.45;flex:1}.char-card .btn{width:100%;padding:6px;font-size:11px}
+    #admin-console{margin:0 auto 14px;width:860px;max-width:94%;border:1px solid #9be08f;background:#102012;padding:11px;color:#d7ffd2;font-size:12px;text-align:center}
+    .ending-card{max-width:520px;background:linear-gradient(180deg,#29120d,#0d0906)}.ending-scroll{max-height:250px;overflow:auto;line-height:1.9;color:#e6d6ae;margin:16px 0;border-top:1px solid #5c2a20;border-bottom:1px solid #5c2a20;padding:14px}
+  `;
+  document.head.appendChild(css);
+
+  document.getElementById("screen-menu").querySelector(".hairline").insertAdjacentHTML("afterend",
+    '<div class="credit-strip"><b>인민해방전선: 전략 확장판</b> · 제작자 : <b>김주호</b> · <span class="war-money" id="menu-war-money">⚔ 전쟁 자금: 0</span> <span id="admin-menu-mark"></span></div>');
+  document.querySelector("#screen-menu .menu-list").insertAdjacentHTML("afterbegin",
+    '<button class="btn wide" id="menu-armory">병력 해금 · 속도 업그레이드</button>');
+  document.getElementById("topbar").querySelector(".actions").insertAdjacentHTML("afterbegin",
+    '<button class="btn small ghost" id="game-admin" style="display:none">ADMIN</button>');
+  document.getElementById("app").insertAdjacentHTML("beforeend", `
+    <div id="screen-armory" class="screen"><div class="brand"><div class="star"></div><div><h1>병력 해금 사령부</h1><p>전선 승리 보상으로 특수 캐릭터와 생산 속도를 확보하십시오</p></div></div><div class="hairline"></div>
+      <div class="armory-wrap"><div class="armory-top"><div class="armory-wallet"><b id="armory-money">⚔ 전쟁 자금: 0</b><br>전선을 승리하면 난이도에 비례해 전쟁 자금을 획득합니다.</div><div class="speed-card"><b>⚡ 생산·기동 속도 Lv.<span id="speed-level">0</span>/3</b><br><span id="speed-copy">병력 생산과 이동 속도를 강화합니다.</span><br><button class="btn small" id="buy-speed" style="margin-top:7px"></button></div></div><div class="char-grid" id="char-grid"></div></div>
+      <div style="text-align:center;padding-bottom:26px"><button class="btn ghost" id="armory-back">메뉴로</button></div></div>
+    <div class="modal-overlay hidden" id="modal-ending"><div class="modal-card ending-card"><h2>인민해방전선 — 완전 해방</h2><p>20개 전선과 모든 지휘 병력이 하나의 깃발 아래 모였습니다.</p><div class="ending-scroll">기획 · 개발<br><b>김주호</b><br><br>전선 지휘관<br><b id="ending-user"></b><br><br>함께 싸운 모든 동지들에게<br><br>끝 — 새로운 시대의 시작</div><button class="btn" id="ending-menu">메뉴로</button></div></div>
+  `);
+
+  function updateMetaUI(){
+    const p = getProgress();
+    const money = moneyText();
+    const a = document.getElementById("menu-war-money"); if (a) a.textContent = money;
+    const mark = document.getElementById("admin-menu-mark"); if (mark) mark.textContent = isAdmin() ? " · ADMIN MODE" : "";
+    const gameAdmin = document.getElementById("game-admin"); if (gameAdmin) gameAdmin.style.display = isAdmin() ? "inline-block" : "none";
+  }
+  const originalEnterMenu = enterMenu;
+  enterMenu = function(){ originalEnterMenu(); updateMetaUI(); };
+
+  function renderArmory(){
+    const p = getProgress();
+    document.getElementById("armory-money").textContent = moneyText();
+    document.getElementById("speed-level").textContent = p.speedLevel;
+    const speedCost = 140 + p.speedLevel * 130;
+    const speed = document.getElementById("buy-speed");
+    speed.textContent = p.speedLevel >= 3 ? "최대 강화 완료" : "속도 강화 (" + speedCost + " 자금)";
+    speed.disabled = p.speedLevel >= 3 || (!isAdmin() && p.warMoney < speedCost);
+    const grid = document.getElementById("char-grid"); grid.innerHTML = "";
+    Object.entries(CHARACTER_SHOP).forEach(([key, c]) => {
+      const owned = unitUnlocked(key);
+      const card = document.createElement("div"); card.className = "char-card" + (owned ? " unlocked" : "");
+      card.innerHTML = '<h3>' + c.icon + ' ' + c.name + '</h3><p>' + c.desc + '<br>전장 비용: ' + costText(UNIT_DEFS[key].cost) + '</p>';
+      const b = document.createElement("button"); b.className = "btn small";
+      b.textContent = owned ? "해금 완료" : "해금 · " + c.price + " 자금"; b.disabled = owned || (!isAdmin() && p.warMoney < c.price);
+      b.onclick = () => { const q = getProgress(); if (!isAdmin() && q.warMoney < c.price) return; if (!isAdmin()) q.warMoney -= c.price; q.unlockedCharacters.push(key); DB.setProgress(currentUser,q); showToast(c.name + " 해금 완료!"); renderArmory(); updateMetaUI(); maybeShowEnding(); };
+      card.appendChild(b); grid.appendChild(card);
+    });
+  }
+  document.getElementById("menu-armory").onclick = () => { renderArmory(); showScreen("screen-armory"); };
+  document.getElementById("armory-back").onclick = () => enterMenu();
+  document.getElementById("buy-speed").onclick = () => { const p = getProgress(), cost = 140 + p.speedLevel * 130; if (p.speedLevel >= 3 || (!isAdmin() && p.warMoney < cost)) return; if (!isAdmin()) p.warMoney -= cost; p.speedLevel++; DB.setProgress(currentUser,p); showToast("속도 강화 Lv." + p.speedLevel + " 완료"); renderArmory(); updateMetaUI(); };
+
+  function maybeShowEnding(){
+    const p = getProgress();
+    if (p.finalCleared && allCharactersUnlocked() && !p.endingSeen){ p.endingSeen = true; DB.setProgress(currentUser,p); document.getElementById("ending-user").textContent = currentUser; document.getElementById("modal-ending").classList.remove("hidden"); }
+  }
+  document.getElementById("ending-menu").onclick = () => { document.getElementById("modal-ending").classList.add("hidden"); enterMenu(); };
+
+  /* 적 AI: 기지를 건설하고, 자원을 축적해 병력·기술을 늘리며 난이도별 판단을 한다. */
+  const oldInitNew = Game.prototype._initNew;
+  Game.prototype._initNew = function(){
+    oldInitNew.call(this);
+    const ex = WORLD_W - 200, ey = 650;
+    this.enemyAi = {funds:150 + this.stageIndex*35, tech:0, lastThink:0, lastBuild:0, lastTrain:0, built:0};
+    const additions = [
+      {key:"enemy_barracks", name:"적 훈련소", x:ex-105, y:ey-125, size:46},
+      {key:"enemy_bunker", name:"적 방어탑", x:ex-105, y:ey+120, size:36}
+    ];
+    if (this.stageIndex >= 6) additions.push({key:"enemy_factory",name:"적 병기창",x:ex+70,y:ey-115,size:48});
+    if (this.stageIndex >= 11) additions.push({key:"enemy_lab",name:"적 연구소",x:ex+75,y:ey+115,size:44});
+    additions.forEach(b => this.buildings.push(Object.assign({id:nextId("eb"),team:"enemy",hp:BUILDING_DEFS[b.key].hp*this.mult.hpMult,maxHp:BUILDING_DEFS[b.key].hp*this.mult.hpMult,queue:[]},b)));
+  };
+  const oldRestore = Game.prototype._restore;
+  Game.prototype._restore = function(saved){ oldRestore.call(this,saved); this.enemyAi = saved.enemyAi || {funds:150 + this.stageIndex*35,tech:0,lastThink:0,lastBuild:0,lastTrain:0,built:0}; };
+  const oldSnapshot = Game.prototype.snapshot;
+  Game.prototype.snapshot = function(){ const s = oldSnapshot.call(this); s.enemyAi = this.enemyAi; return s; };
+  const oldMakeUnit = Game.prototype._makeUnit;
+  Game.prototype._makeUnit = function(key, team, x, y){ const u = oldMakeUnit.call(this,key,team,x,y); if (team === "player"){ const lv = isAdmin() ? 3 : getProgress().speedLevel; u.speed *= 1 + lv*0.10; } return u; };
+  const oldProduce = Game.prototype.produceUnit;
+  Game.prototype.produceUnit = function(key, silent){
+    if (!unitUnlocked(key)){ if (!silent) showToast("병력 해금 사령부에서 먼저 해금하세요"); return false; }
+    const ok = oldProduce.call(this,key,silent);
+    if (ok){ const b = this.buildings.find(x => x.team === "player" && x.queue && x.queue.length && x.queue[x.queue.length-1].key === key); const lv = isAdmin() ? 3 : getProgress().speedLevel; if (b){ const q=b.queue[b.queue.length-1]; q.remaining=q.total=Math.round(q.total*(1-lv*0.15)); } }
+    return ok;
+  };
+  const oldRenderCommands = Game.prototype._renderCommandPanel;
+  Game.prototype._renderCommandPanel = function(){
+    oldRenderCommands.call(this);
+    if (this.currentTab !== "units") return;
+    const stock = ["worker","engineer","infantry","assault","flame","sniper","rocket","tank","aa"];
+    document.querySelectorAll("#cmd-grid .cmd-btn").forEach((b,i) => { if (stock[i] && !unitUnlocked(stock[i])){ b.disabled=true; b.querySelector("small").textContent="🔒 해금 사령부 필요"; } });
+    const grid = document.getElementById("cmd-grid");
+    ["medic","commander","mech","scout"].forEach(key => { const def=UNIT_DEFS[key], b=document.createElement("button"); b.className="cmd-btn"; b.innerHTML=def.name+"<small>"+(unitUnlocked(key)?costText(def.cost):"🔒 해금 필요")+"</small>"; b.disabled=!unitUnlocked(key); b.onclick=()=>this.produceUnit(key); grid.appendChild(b); });
+  };
+  const oldVictory = Game.prototype._onVictory;
+  Game.prototype._onVictory = function(){
+    oldVictory.call(this);
+    if (this.rewardGranted) return; this.rewardGranted = true;
+    const reward = Math.round(55 + this.stageIndex*20 + this.difficulty*25 + Math.min(this.sessionKills,80)*2);
+    const p = DB.getProgress(this.username); p.warMoney = (p.warMoney || 0) + reward; DB.setProgress(this.username,p);
+    document.getElementById("victory-stats").textContent += " · 전쟁 자금 +" + reward;
+    updateMetaUI();
+    if (this.stageIndex === STAGE_COUNT) setTimeout(maybeShowEnding, 900);
+  };
+  const oldUpdate = Game.prototype._update;
+  Game.prototype._update = function(dt, now){ oldUpdate.call(this,dt,now); if (!this.gameOver) this._runStrategicEnemyAI(now); };
+  Game.prototype._runStrategicEnemyAI = function(now){
+    const ai = this.enemyAi || (this.enemyAi={funds:200,tech:0,lastThink:0,lastBuild:0,lastTrain:0,built:0});
+    const intellect = clamp(0.20 + this.difficulty/35 + this.stageIndex/65, 0.25, 1.55);
+    ai.funds += 0.012 * intellect * (1 + this.stageIndex/10);
+    const ehq = this.buildings.find(b=>b.id==="enemy_hq"); if (!ehq) return;
+    if (now-ai.lastBuild > Math.max(9000,27000-intellect*9000) && ai.built < 3){
+      const options = ["enemy_bunker","enemy_factory","enemy_lab"]; const key=options[ai.built++];
+      const angle=Math.random()*Math.PI*2, r=120+ai.built*30;
+      const def=BUILDING_DEFS[key]; this.buildings.push({id:nextId("eb"),key,team:"enemy",name:def.name,x:ehq.x+Math.cos(angle)*r,y:ehq.y+Math.sin(angle)*r,size:key==="enemy_bunker"?36:46,hp:def.hp*this.mult.hpMult,maxHp:def.hp*this.mult.hpMult,queue:[]}); ai.lastBuild=now; ai.tech++; showToast("정보 보고: 적군이 " + def.name + "을 건설했습니다");
+    }
+    if (now-ai.lastTrain > Math.max(1300,4200-intellect*1700) && ai.funds >= 22){
+      const pool=["merc","guard"]; if (this.stageIndex>=6 && ai.tech>=1) pool.push("vehicle"); if (this.stageIndex>=10 && ai.tech>=1) pool.push("esniper"); if (this.stageIndex>=13 && ai.tech>=2) pool.push("drone"); if (this.stageIndex>=16 && ai.tech>=2) pool.push("heli","elite");
+      const key=pool[Math.floor(Math.random()*pool.length)], u=this._makeUnit(key,"enemy",ehq.x-90+Math.random()*55,ehq.y-80+Math.random()*160); u.mustering=false; this.units.push(u); ai.funds-=22; ai.lastTrain=now;
+    }
+    if (now-ai.lastThink > Math.max(700,2600-intellect*1100)){
+      ai.lastThink=now;
+      const playerBuildings=this.buildings.filter(b=>b.team==="player"); const workers=this.units.filter(u=>u.team==="player"&&u.isWorker); const fighters=this.units.filter(u=>u.team==="player"&&!u.isWorker&&!u.isEngineer);
+      this.units.filter(u=>u.team==="enemy"&&!u.mustering).forEach(u=>{
+        let target=playerBuildings.find(b=>b.id==="hq");
+        if (intellect>0.75 && workers.length) target=workers.reduce((a,b)=>dist(u.x,u.y,a.x,a.y)<dist(u.x,u.y,b.x,b.y)?a:b);
+        if (intellect>1.05 && fighters.length) target=fighters.reduce((a,b)=>(a.hp/a.maxHp)<(b.hp/b.maxHp)?a:b);
+        if (intellect>1.30){ const weak=playerBuildings.slice().sort((a,b)=>(a.hp/a.maxHp)-(b.hp/b.maxHp))[0]; if (weak) target=weak; }
+        if (target){ u.targetX=target.x+(Math.random()*26-13); u.targetY=target.y+(Math.random()*26-13); }
+      });
+    }
+  };
+
+  document.getElementById("game-admin").onclick = () => {
+    const g=window.currentGame; if (!g || !isAdmin()) return;
+    g.minerals += 5000; g.gems += 1500; const hq=g.buildings.find(b=>b.id==="hq"); if(hq){hq.maxHp=999999;hq.hp=hq.maxHp;} g.playerDmgReduction=.95; g.playerAtkMult=4; g._updateTopUI(); showToast("ADMIN: 자원·무적 본부·공격 강화 적용");
+  };
+  const originalStartGame = startGame;
+  startGame = function(stage,difficulty,saved){ originalStartGame(stage,difficulty,saved); const g=window.currentGame; if (g && isAdmin()){ g.minerals=99999; g.gems=9999; g._updateTopUI(); } updateMetaUI(); };
+  const previousOpenStage = openStageSelect;
+  updateDiffDesc = function(){
+    const m = difficultyMultipliers(selectedDifficulty);
+    document.getElementById("diff-desc").textContent = "적 체력 x" + m.hpMult.toFixed(2) + " · 공격력 x" + m.dmgMult.toFixed(2) + " · 파병 속도 x" + (1/m.waveMult).toFixed(2) + " · 전략 AI 판단력 상승";
+  };
+  openStageSelect = function(){ previousOpenStage(); if (isAdmin()){ document.querySelectorAll(".stage-tile.locked").forEach(tile=>{ tile.classList.remove("locked"); tile.onclick=()=>{ document.querySelectorAll(".stage-tile").forEach(t=>t.classList.remove("selected")); tile.classList.add("selected"); selectedStageForStart=parseInt(tile.querySelector(".n").textContent,10); document.getElementById("stage-start").disabled=false; }; }); } };
+  updateMetaUI();
+})();
+</script>
+<script>
+// Community beta: isolated, ephemeral guest progress. No site credentials are requested.
+const betaMemory={};DB._read=function(k){return structuredClone(betaMemory[k]||{});};DB._write=function(k,v){betaMemory[k]=structuredClone(v);return true;};
+currentUser='게스트';enterMenu();document.getElementById('menu-logout').style.setProperty('display','none','important');
+const betaNotice=document.createElement('p');betaNotice.textContent='KNH 베타 · 게스트 플레이 · 진행 상황은 이 게임 창을 닫으면 초기화됩니다.';betaNotice.style.cssText='position:fixed;bottom:0;left:0;right:0;text-align:center;background:#111;color:#ddd;font-size:12px;z-index:9999';document.body.append(betaNotice);
+</script></body>
+</html>

@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {planSearch,rankHybrid,omniAsk} from '../worker/omni.js';
+assert.equal(planSearch('미분의 정의').depth,'LIGHT');
+assert.equal(planSearch('오늘 최신 뉴스').useWeb,true);
+assert.equal(planSearch('경제 정책의 차이 비교 분석').depth,'DEEP');
+assert.equal(planSearch('최신 뉴스','AUTO','OFF').useWeb,false);
+assert.equal(rankHybrid('무관한질문',[{source:'a',text:'미분'}],[[1,0]],[0,1],3).length,0);
+assert.equal(rankHybrid('미분',[{source:'a',text:'미분'}],[[1,0]],[0,1],3).length,1);
+let calls=[];
+const google=async(path,key,body)=>{calls.push({path,body});if(path.includes('batchEmbed'))return {embeddings:body.requests.map(()=>({values:[1,0]}))};if(path.includes('embedContent'))return {embedding:{values:[1,0]}};return {candidates:[{content:{parts:[{text:'답변 [문서 1]'}]},groundingMetadata:{webSearchQueries:['현재 뉴스'],groundingChunks:[{web:{uri:'javascript:alert(1)',title:'bad'}},{web:{uri:'https://example.com',title:'출처'}}]}}]};};
+const r=await omniAsk({question:'오늘 최신 뉴스',input:{document:'참고 자료',depth:'DEEP'},context:'',key:'fake',model:'test',google});
+assert.equal(r.plan.depth,'DEEP');assert.equal(r.sources.length,1);assert.ok(r.hits.length);assert.ok(calls.at(-1).body.tools);assert.ok(calls.some(c=>c.path.includes('batchEmbed')));
+await assert.rejects(()=>omniAsk({question:'test',input:{image:{mimeType:'text/html',data:'abc'}},context:'',google}),e=>e.status===400);
+console.log('OMNI adaptive routing, hybrid relevance gates, embedding integration, source safety and image validation passed.');
+
+const longQuestion='질문'.repeat(50000);
+calls=[];
+await omniAsk({question:longQuestion,input:{document:'참고'.repeat(50000),web:'OFF'},context:'',key:'fake',model:'test',google});
+assert.ok(calls.at(-1).body.contents.at(-1).parts[0].text.startsWith(longQuestion));
+assert.ok(calls.find(c=>c.path.includes(':embedContent')).body.content.parts[0].text.length<6100);
+await omniAsk({question:'test',input:{document:'가'.repeat(100001)},context:'',key:'fake',model:'test',google});
+console.log('100,000-character prompt/document boundary and bounded embedding query passed.');

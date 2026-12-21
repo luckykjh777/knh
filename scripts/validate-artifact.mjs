@@ -13,14 +13,18 @@ const [source, manifest] = await Promise.all([
 ]);
 JSON.parse(manifest);
 
-// A data URL forces ESM parsing even though the generated output has no package.json.
-const moduleUrl = `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
-const workerModule = await import(moduleUrl);
+assert.ok(source.length);
+const workerModule = await import(pathToFileURL(workerPath).href);
 assert.equal(
   typeof workerModule.default?.fetch,
   "function",
   `${pathToFileURL(workerPath)} must export default.fetch`,
 );
 
-console.log("Artifact is valid ESM and exports default.fetch");
-
+const page=await workerModule.default.fetch(new Request("https://knh.test/"),{});
+const html=await page.text();
+for(const match of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)){
+  const res=await workerModule.default.fetch(new Request("https://knh.test"+match[1]),{});
+  assert.equal(res.status,200,match[1]);
+}
+console.log("Validated Worker entry, homepage and asset paths");

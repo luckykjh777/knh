@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101018">
+  <title>KNH COMMUNITY</title>
+  <link rel="icon" href="/assets/knh-icon.svg">
+  <link rel="stylesheet" href="/assets/community.css">
+</head>
+<body>
+  <a class="skip" href="#main">본문으로 이동</a>
+  <div id="layout">
+    <aside class="rail">
+      <a class="brand" href="/" data-nav><img src="/assets/knh-icon.svg" alt="">KNH<span>COMMUNITY</span></a>
+      <nav aria-label="주 메뉴" id="desktopNav"></nav>
+      <div class="rail-foot">
+        <button data-action="revolution" aria-pressed="false">혁명적 단추</button>
+        <button data-action="theme">◐　화면 설정</button>
+        <a href="/manage" data-nav>⚙　관리자 센터</a>
+        <button id="account" data-action="account">로그인</button>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <a href="/" data-nav class="mobile-brand"><img src="/assets/knh-icon.svg" alt="KNH 홈"></a>
+        <form id="globalSearch" role="search"><span aria-hidden="true">⌕</span><input type="search" name="q" autocomplete="off" placeholder="사람, 해시태그, 게시물 검색" aria-label="커뮤니티 검색"></form>
+        <button type="button" class="accent compose-btn" data-action="compose">＋ <span>만들기</span></button>
+        <a href="/activity" data-nav class="activity-shortcut" aria-label="활동 알림">♡<i data-count="activity"></i></a>
+        <button class="mobile-more" data-action="more" aria-label="전체 메뉴">☰</button>
+      </header>
+      <div class="columns"><main id="main" tabindex="-1" aria-live="off"><p class="subtle">피드를 불러오는 중…</p></main><aside id="aside" aria-label="커뮤니티 소식"></aside></div>
+      <footer class="site-footer"><nav aria-label="서비스 안내"><a href="/privacy" data-nav>개인정보처리방침</a><a href="/terms" data-nav>이용약관</a><a href="/updates" data-nav>업데이트 내역</a><a href="/developer" data-nav>개발자 소개</a></nav><p>KNH COMMUNITY · 김주호 - administrator</p></footer>
+    </div>
+    <nav class="bottomnav" id="mobileNav" aria-label="모바일 메뉴"></nav>
+  </div>
+  <dialog id="modal" aria-labelledby="dialogTitle"><div class="dialog-head"><h2 id="dialogTitle"></h2><button data-action="close" aria-label="닫기">×</button></div><div id="dialogContent"></div></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="override" hidden><b>OVERRIDE</b><small>O 키로 종료</small><button data-action="stabilize" aria-label="터치로 오버라이드 종료">O</button></div>
+  <script type="module" src="/assets/app.js"></script>
+</body></html>
