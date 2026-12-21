@@ -3,7 +3,7 @@ export const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<
 export const seg=encodeURIComponent;
 export const state={viewer:null,admin:null,adminToken:"",unread:{},revision:0,dialogRevision:0};
 export const actions=Object.create(null), forms=Object.create(null);
-export const logo="/assets/knh-icon.svg";
+export const logo="/assets/knh-logo.png";
 
 export async function api(path,{method="GET",data,signal}={}) {
   const headers=new Headers();

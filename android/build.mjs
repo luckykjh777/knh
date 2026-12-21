@@ -1,4 +1,4 @@
-import {readdirSync, mkdirSync, existsSync, readFileSync, writeFileSync, copyFileSync} from 'node:fs';
+import {readdirSync, rmSync, mkdirSync, existsSync, readFileSync, writeFileSync, copyFileSync} from 'node:fs';
 import {resolve, dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
@@ -10,6 +10,7 @@ const sdk=process.env.ANDROID_HOME;
 const buildTools=sdk?join(sdk,'build-tools/35.0.0'):join(tools,'build-tools/android-15');
 const platform=sdk?join(sdk,'platforms/android-35/android.jar'):join(tools,'platform/android-35/android.jar');
 const build=join(root,'build'), release=join(root,'releases'), signing=join(tools,'signing');
+for(const name of ['classes','dex','generated']){const target=join(build,name);if(!target.startsWith(root))throw Error('Invalid build path');rmSync(target,{recursive:true,force:true});}
 for(const d of [build,release,signing,join(build,'classes'),join(build,'dex'),join(build,'generated')]) mkdirSync(d,{recursive:true});
 const run=(binary,args,options={})=>{const r=spawnSync(binary,args,{cwd:root,stdio:'inherit',windowsHide:true,...options});if(r.error)throw r.error;if(r.status!==0)throw Error('Build tool failed: '+binary);};
 const java=join(jdk,'bin/java.exe'), jar=join(jdk,'bin/jar.exe');
@@ -26,11 +27,11 @@ if(!existsSync(key)){
  writeFileSync(pass,randomBytes(36).toString('base64'),{mode:0o600});
  run(join(jdk,'bin/keytool.exe'),['-genkeypair','-keystore',key,'-storetype','PKCS12','-alias','knh','-keyalg','RSA','-keysize','3072','-validity','10000','-dname','CN=KNH Community, O=KNH, C=KR','-storepass:file',pass,'-keypass:file',pass]);
 }
-const apk=join(release,'KNH-Community-1.1.0-beta.apk');
+const apk=join(release,'KNH-Community-2.0.0-beta.apk');
 run(java,['-jar',join(buildTools,'lib/apksigner.jar'),'sign','--ks',key,'--ks-key-alias','knh','--ks-pass','file:'+pass,'--out',apk,join(build,'aligned.apk')]);
 run(java,['-jar',join(buildTools,'lib/apksigner.jar'),'verify','--verbose',apk]);
 run(join(buildTools,'zipalign.exe'),['-c','4',apk]);
 writeFileSync(apk+'.sha256',createHash('sha256').update(readFileSync(apk)).digest('hex')+'  '+apk.split(/[\\/]/).at(-1)+'\n');
 console.log('Signed APK: '+apk);
 mkdirSync(resolve(root,'../ui/downloads'),{recursive:true});
-copyFileSync(apk,resolve(root,'../ui/downloads/KNH-Community-1.1.0-beta.apk'));
+copyFileSync(apk,resolve(root,'../ui/downloads/KNH-Community-2.0.0-beta.apk'));

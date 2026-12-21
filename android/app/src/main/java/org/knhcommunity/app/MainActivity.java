@@ -1,181 +1,73 @@
 package org.knhcommunity.app;
 
-import android.Manifest;
-import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.Intent;
-import android.content.pm.PackageManager;
+import android.app.*;
+import android.os.*;
+import android.content.*;
 import android.net.Uri;
-import android.os.Bundle;
-import android.view.View;
-import android.webkit.*;
+import android.graphics.*;
+import android.graphics.drawable.GradientDrawable;
+import android.view.*;
 import android.widget.*;
+import android.text.InputType;
+import org.json.*;
+import java.net.*;
+import java.io.*;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.function.Consumer;
 
-/** Small HTTPS-only client. Accounts and AI keys remain on the existing service. */
+/** Native Java UI. No WebView: all primary screens call the existing JSON API. */
 public final class MainActivity extends Activity {
-    private static final String HOME = "https://knh-community.luckykjh0428.workers.dev/";
-    private static final int PICK_FILE = 101, MICROPHONE = 102;
-    private WebView web;
-    private ProgressBar progress;
-    private LinearLayout error;
-    private ValueCallback<Uri[]> fileCallback;
-    private PermissionRequest audioRequest;
-
-    private boolean trusted(Uri uri) {
-        return uri != null && "https".equals(uri.getScheme())
-            && "knh-community.luckykjh0428.workers.dev".equals(uri.getHost())
-            && (uri.getPort() == -1 || uri.getPort() == 443);
-    }
-
-    @Override public void onCreate(Bundle saved) {
-        super.onCreate(saved);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setFitsSystemWindows(true);
-        root.setBackgroundColor(0xff10131c);
-        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        root.addView(progress, new LinearLayout.LayoutParams(-1, 6));
-        web = new WebView(this);
-        web.setBackgroundColor(0xff10131c);
-        root.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
-        error = new LinearLayout(this);
-        error.setOrientation(LinearLayout.VERTICAL);
-        error.setPadding(32, 60, 32, 32);
-        TextView message = new TextView(this);
-        message.setText("사이트에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.");
-        message.setTextSize(18);
-        error.addView(message);
-        Button retry = new Button(this);
-        retry.setText("다시 연결");
-        retry.setOnClickListener(v -> web.loadUrl(HOME));
-        error.addView(retry);
-        Button browser = new Button(this);
-        browser.setText("브라우저에서 열기");
-        browser.setOnClickListener(v -> openExternal(Uri.parse(HOME)));
-        error.addView(browser);
-        error.setVisibility(View.GONE);
-        root.addView(error, new LinearLayout.LayoutParams(-1, -1));
-        setContentView(root);
-        WebSettings settings = web.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(true);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setSafeBrowsingEnabled(true);
-        settings.setMediaPlaybackRequiresUserGesture(true);
-        settings.setSupportMultipleWindows(true);
-        CookieManager.getInstance().setAcceptCookie(true);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
-        web.setWebViewClient(new WebViewClient() {
-            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                if (trusted(request.getUrl())) return false;
-                if (request.isForMainFrame()) openExternal(request.getUrl());
-                return true;
-            }
-            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
-                if (audioRequest != null) { audioRequest.deny(); audioRequest = null; }
-                error.setVisibility(View.GONE);
-                web.setVisibility(View.VISIBLE);
-            }
-            @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError e) {
-                if (request.isForMainFrame()) showError();
-            }
-            @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) {
-                if (request.isForMainFrame() && response.getStatusCode() >= 500) showError();
-            }
-        });
-        web.setWebChromeClient(new WebChromeClient() {
-            @Override public void onProgressChanged(WebView view, int value) {
-                progress.setProgress(value);
-                progress.setVisibility(value == 100 ? View.GONE : View.VISIBLE);
-            }
-            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
-                if (!trusted(Uri.parse(view.getUrl() == null ? "" : view.getUrl()))) return false;
-                if (fileCallback != null) fileCallback.onReceiveValue(null);
-                fileCallback = callback;
-                Intent picker = new Intent(Intent.ACTION_GET_CONTENT);
-                picker.addCategory(Intent.CATEGORY_OPENABLE);
-                String[] types = params.getAcceptTypes();
-                // HTML can contain extension filters that are not Android MIME types.
-                java.util.ArrayList<String> mime = new java.util.ArrayList<>();
-                for (String type : types) if (type.contains("/") && !type.contains(",")) mime.add(type);
-                picker.setType(mime.size() == 1 ? mime.get(0) : "*/*");
-                if (mime.size() > 1) picker.putExtra(Intent.EXTRA_MIME_TYPES, mime.toArray(new String[0]));
-                picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
-                try { startActivityForResult(Intent.createChooser(picker, "첨부할 파일 선택"), PICK_FILE); }
-                catch (android.content.ActivityNotFoundException e) { callback.onReceiveValue(null); fileCallback = null; }
-                return true;
-            }
-            @Override public void onPermissionRequest(PermissionRequest request) {
-                runOnUiThread(() -> {
-                    if (!trusted(request.getOrigin()) || !trusted(Uri.parse(web.getUrl() == null ? "" : web.getUrl()))) { request.deny(); return; }
-                    boolean audio = java.util.Arrays.asList(request.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE);
-                    if (!audio) { request.deny(); return; }
-                    if (audioRequest != null) audioRequest.deny();
-                    audioRequest = request;
-                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) grantAudio();
-                    else requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MICROPHONE);
-                });
-            }
-            @Override public void onPermissionRequestCanceled(PermissionRequest request) {
-                if (audioRequest == request) audioRequest = null;
-            }
-            @Override public boolean onCreateWindow(WebView view, boolean dialog, boolean userGesture, android.os.Message message) {
-                if (!userGesture) return false;
-                WebView popup = new WebView(MainActivity.this);
-                popup.setWebViewClient(new WebViewClient() {
-                    @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
-                        if (trusted(request.getUrl())) web.loadUrl(request.getUrl().toString());
-                        else openExternal(request.getUrl());
-                        v.destroy(); return true;
-                    }
-                });
-                ((WebView.WebViewTransport)message.obj).setWebView(popup);
-                message.sendToTarget(); return true;
-            }
-        });
-        web.setDownloadListener((url, agent, disposition, type, length) -> openExternal(Uri.parse(url)));
-        if (saved == null || web.restoreState(saved) == null) web.loadUrl(HOME);
-    }
-
-    private void showError() { web.setVisibility(View.GONE); error.setVisibility(View.VISIBLE); progress.setVisibility(View.GONE); }
-    private void openExternal(Uri uri) {
-        if (!java.util.Arrays.asList("https", "http", "mailto", "tel").contains(uri.getScheme())) {
-            Toast.makeText(this, "이 링크 형식은 브라우저에서 열어 주세요.", Toast.LENGTH_SHORT).show(); return;
-        }
-        try { startActivity(new Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)); }
-        catch (android.content.ActivityNotFoundException e) { Toast.makeText(this, "링크를 열 앱이 없어요.", Toast.LENGTH_SHORT).show(); }
-    }
-    private void grantAudio() {
-        if (audioRequest == null) return;
-        if (trusted(audioRequest.getOrigin()) && trusted(Uri.parse(web.getUrl() == null ? "" : web.getUrl())))
-            audioRequest.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-        else audioRequest.deny();
-        audioRequest = null;
-    }
-    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
-        super.onRequestPermissionsResult(code, permissions, results);
-        if (code == MICROPHONE && audioRequest != null) {
-            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) grantAudio();
-            else { audioRequest.deny(); audioRequest = null; }
-        }
-    }
-    @Override protected void onActivityResult(int request, int result, Intent data) {
-        super.onActivityResult(request, result, data);
-        if (request == PICK_FILE && fileCallback != null) {
-            fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data)); fileCallback = null;
-        }
-    }
-    @Override public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
-        else new AlertDialog.Builder(this).setMessage("KNH Community를 닫을까요?").setNegativeButton("취소", null).setPositiveButton("닫기", (d, w) -> finish()).show();
-    }
-    @Override protected void onSaveInstanceState(Bundle state) { super.onSaveInstanceState(state); web.saveState(state); }
-    @Override protected void onPause() { CookieManager.getInstance().flush(); super.onPause(); }
-    @Override protected void onDestroy() {
-        if (fileCallback != null) fileCallback.onReceiveValue(null);
-        if (audioRequest != null) audioRequest.deny();
-        web.destroy(); super.onDestroy();
-    }
+ private static final String BASE="https://knh-community.luckykjh0428.workers.dev";
+ private final ExecutorService io=Executors.newFixedThreadPool(3);
+ private LinearLayout content,root; private TextView title;
+ private android.content.SharedPreferences prefs;
+ private int screen=0; private String current="home"; private Uri photo;
+ private TextView photoLabel; private EditText draftTitle,draftBody;
+ private String publishNonce=UUID.randomUUID().toString();
+ private final int BG=0xff10131c, PANEL=0xff1c2130, FG=0xfff4f6fa, ACCENT=0xff91f2c0;
+ interface Work<T>{T run()throws Exception;}
+ private JSONObject obj(Object... fields){JSONObject j=new JSONObject();try{for(int i=0;i<fields.length;i+=2)j.put((String)fields[i],fields[i+1]);}catch(Exception e){throw new IllegalArgumentException(e);}return j;}
+ private int dp(int n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
+ private String enc(String s){try{return java.net.URLEncoder.encode(s,"UTF-8");}catch(Exception e){return "";}}
+ private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}
+ private TextView text(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextColor(FG);t.setTextSize(size);t.setPadding(dp(16),dp(10),dp(16),dp(10));return t;}
+ private Button button(String s,Runnable action){Button b=new Button(this);b.setText(s);b.setTextColor(ACCENT);b.setAllCaps(false);b.setOnClickListener(v->action.run());return b;}
+ private EditText input(String hint,boolean multi){EditText e=new EditText(this);e.setHint(hint);e.setHintTextColor(0xffa0a7b5);e.setTextColor(FG);e.setPadding(dp(16),dp(12),dp(16),dp(12));e.setInputType(InputType.TYPE_CLASS_TEXT|(multi?InputType.TYPE_TEXT_FLAG_MULTI_LINE:0));e.setMinLines(multi?4:1);return e;}
+ private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
+ private <T>void job(Work<T> work,Consumer<T> done){int ticket=screen;io.execute(()->{try{T value=work.run();runOnUiThread(()->{if(!isFinishing()&&ticket==screen)done.accept(value);});}catch(Exception e){runOnUiThread(()->{if(!isFinishing()&&ticket==screen)toast(e.getMessage()==null?"연결하지 못했어요. 다시 시도해 주세요.":e.getMessage());});}});}
+ private JSONObject request(String path,String method,Object data)throws Exception{
+  URL url=new URL(BASE+"/api/"+path);HttpURLConnection c=(HttpURLConnection)url.openConnection();
+  c.setConnectTimeout(15000);c.setReadTimeout(90000);c.setInstanceFollowRedirects(false);c.setRequestMethod(method);
+  String token=prefs.getString("token","");if(!token.isEmpty())c.setRequestProperty("x-user-token",token);
+  if(data!=null){byte[] bytes=data instanceof byte[]?(byte[])data:data.toString().getBytes("UTF-8");c.setDoOutput(true);c.setRequestProperty("Content-Type",data instanceof byte[]?"application/octet-stream":"application/json");c.setFixedLengthStreamingMode(bytes.length);try(OutputStream out=c.getOutputStream()){out.write(bytes);}}
+  try{int code=c.getResponseCode();InputStream stream=code>=400?c.getErrorStream():c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream();if(stream!=null)try(InputStream in=stream){byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);}String raw=out.toString("UTF-8");JSONObject j;try{j=raw.isEmpty()?new JSONObject():new JSONObject(raw);}catch(JSONException e){throw new IOException("서버 응답을 읽지 못했어요 ("+code+")");}if(code<200||code>=300)throw new IOException(j.optString("error","서버 오류 "+code));return j;}finally{c.disconnect();}
+ }
+ @Override public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("knh-native",MODE_PRIVATE);root=column();root.setFitsSystemWindows(true);root.setBackgroundColor(BG);
+  LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);ImageView logo=new ImageView(this);logo.setImageResource(getResources().getIdentifier("knh_logo","drawable",getPackageName()));header.addView(logo,new LinearLayout.LayoutParams(dp(42),dp(42)));title=text("KNH",22);title.setTypeface(null,Typeface.BOLD);header.addView(title,new LinearLayout.LayoutParams(0,dp(58),1));header.addView(button("메뉴",this::menu));root.addView(header);
+  ScrollView scroll=new ScrollView(this);content=column();scroll.addView(content);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+  LinearLayout tabs=new LinearLayout(this);String[] labels={"⌂\n피드","⌕\n검색","＋\n게시","✧\nAI","◎\n프로필"};for(int i=0;i<labels.length;i++){final int tab=i;Button btn=button(labels[i],()->{if(tab==0)feed("home","latest","");if(tab==1)search();if(tab==2)compose();if(tab==3)ai();if(tab==4)profile(prefs.getString("username",""));});btn.setTextSize(12);tabs.addView(btn,new LinearLayout.LayoutParams(0,dp(64),1));}root.addView(tabs);setContentView(root);feed("home","latest","");
+ }
+ private void page(String name){screen++;content.removeAllViews();title.setText(name);current=name;}
+ private boolean signedIn(){if(prefs.getString("token","").isEmpty()){login(false);return false;}return true;}
+ private void menu(){new AlertDialog.Builder(this).setTitle("KNH Community").setItems(new String[]{"로그인 / 계정","팔로잉 피드","저장한 게시물","채팅·통화 (브라우저)","전체 서비스 (브라우저)","개인정보처리방침","이용약관"},(d,i)->{if(i==0){if(prefs.getString("token","").isEmpty())login(false);else new AlertDialog.Builder(this).setMessage("로그아웃할까요?").setPositiveButton("로그아웃",(a,b)->job(()->request("auth/logout","POST",obj()),j->{prefs.edit().clear().apply();feed("home","latest","");})).setNegativeButton("취소",null).show();}if(i==1&&signedIn())feed("following","latest","");if(i==2&&signedIn())feed("saved","latest","");if(i>=3)external(i==3?"/messages":i==5?"/privacy":i==6?"/terms":"/");}).show();}
+ private void external(String path){Uri uri=Uri.parse(path.startsWith("https://")?path:BASE+path);if(!"https".equals(uri.getScheme()))return;try{startActivity(new Intent(Intent.ACTION_VIEW,uri));}catch(ActivityNotFoundException e){toast("브라우저 앱이 필요합니다.");}}
+ private void login(boolean register){page(register?"가입":"로그인");EditText id=input(register?"아이디 (4~20자)":"아이디 또는 Gmail",false),email=input("Gmail 주소",false),pass=input("비밀번호",false);pass.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);content.addView(id);if(register)content.addView(email);content.addView(pass);TextView error=text("",14);content.addView(error);Button submit=button(register?"가입하기":"로그인",()->{});submit.setOnClickListener(v->{submit.setEnabled(false);final String loginId=id.getText().toString(),loginEmail=email.getText().toString(),loginPass=pass.getText().toString();int ticket=screen;io.execute(()->{try{JSONObject j=request(register?"auth/register":"auth/login","POST",register?obj("username",loginId,"email",loginEmail,"password",loginPass):obj("identifier",loginId,"password",loginPass));prefs.edit().putString("token",j.getString("token")).putString("username",j.getString("username")).apply();runOnUiThread(()->{if(screen==ticket)feed("home","latest","");});}catch(Exception e){runOnUiThread(()->{submit.setEnabled(true);error.setText(e.getMessage());});}});});content.addView(submit);content.addView(button(register?"로그인으로":"Gmail로 가입",()->login(!register)));}
+ private void feed(String view,String sort,String q){page("home".equals(view)?"우리의 지금":"피드");LinearLayout filters=new LinearLayout(this);filters.addView(button("최신",()->feed(view,"latest",q)));filters.addView(button("인기",()->feed(view,"popular",q)));filters.addView(button("새로고침",()->feed(view,sort,q)));content.addView(filters);loadPosts("stream?view="+view+"&sort="+sort+"&q="+enc(q),0);}
+ private void search(){page("검색");EditText q=input("사람의 게시물, 내용, 해시태그",false);content.addView(q);content.addView(button("검색",()->feed("explore","latest",q.getText().toString())));}
+ private void loadPosts(String path,int offset){TextView loading=text("불러오는 중…",14);content.addView(loading);int ticket=screen;io.execute(()->{try{JSONObject j=request(path+"&offset="+offset,"GET",null);runOnUiThread(()->{if(ticket!=screen)return;content.removeView(loading);JSONArray posts=j.optJSONArray("posts");if(posts==null||posts.length()==0)content.addView(text("아직 게시물이 없어요.",16));else for(int i=0;i<posts.length();i++)card(posts.optJSONObject(i),content);if(!j.isNull("next")&&j.has("next")){Button more=button("더 보기",()->{});more.setOnClickListener(v->{content.removeView(more);loadPosts(path,j.optInt("next"));});content.addView(more);}});}catch(Exception e){runOnUiThread(()->{if(ticket==screen){loading.setText(e.getMessage());content.addView(button("다시 시도",()->{content.removeView(loading);loadPosts(path,offset);}));}});}});}
+ private void picture(String path,LinearLayout box){if(!path.startsWith("/api/"))return;ImageView image=new ImageView(this);image.setAdjustViewBounds(true);image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setContentDescription("게시물 사진");box.addView(image,new LinearLayout.LayoutParams(-1,dp(320)));int ticket=screen;io.execute(()->{try{HttpURLConnection c=(HttpURLConnection)new URL(BASE+path).openConnection();c.setConnectTimeout(10000);c.setReadTimeout(15000);c.setInstanceFollowRedirects(false);byte[] bytes;try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(out.size()+n>16*1024*1024)throw new IOException("image too large");out.write(b,0,n);}bytes=out.toByteArray();}finally{c.disconnect();}BitmapFactory.Options opts=new BitmapFactory.Options();opts.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);opts.inSampleSize=1;while(Math.max(opts.outWidth,opts.outHeight)/opts.inSampleSize>1600)opts.inSampleSize*=2;opts.inJustDecodeBounds=false;Bitmap bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);runOnUiThread(()->{if(ticket==screen)image.setImageBitmap(bitmap);});}catch(Exception e){runOnUiThread(()->image.setVisibility(View.GONE));}});}
+ private void card(JSONObject p,LinearLayout parent){if(p==null)return;long id=p.optLong("id");LinearLayout box=column();box.setBackgroundColor(PANEL);LinearLayout.LayoutParams space=new LinearLayout.LayoutParams(-1,-2);space.setMargins(0,dp(8),0,dp(8));parent.addView(box,space);box.addView(button(p.optString("author"),()->profile(p.optString("author"))));if(!p.optString("title").isEmpty())box.addView(text(p.optString("title"),20));TextView body=text(p.optString("body"),16);body.setTextIsSelectable(true);box.addView(body);JSONArray media=p.optJSONArray("media");if(media!=null)for(int i=0;i<media.length();i++){JSONObject m=media.optJSONObject(i);if(m.optString("mime").startsWith("image/"))picture(m.optString("url"),box);else box.addView(button("영상 열기",()->external("/post/"+id)));}
+  LinearLayout actions=new LinearLayout(this);Button like=button((p.optBoolean("liked")?"♥ ":"♡ ")+p.optInt("likes"),()->{});like.setOnClickListener(v->{if(!signedIn())return;like.setEnabled(false);job(()->request("posts/"+id+"/like",p.optBoolean("liked")?"DELETE":"PUT",null),j->post(id));});actions.addView(like);actions.addView(button("댓글",()->post(id)));actions.addView(button("공유",()->{Intent share=new Intent(Intent.ACTION_SEND);share.setType("text/plain");share.putExtra(Intent.EXTRA_TEXT,BASE+"/post/"+id);startActivity(Intent.createChooser(share,"게시물 공유"));}));box.addView(actions);
+  if(prefs.getString("username","").equals(p.optString("author")))box.addView(button("삭제",()->new AlertDialog.Builder(this).setMessage("이 게시물을 삭제할까요?").setNegativeButton("취소",null).setPositiveButton("삭제",(d,w)->job(()->request("posts/"+id,"DELETE",null),j->feed("home","latest",""))).show()));
+ }
+ private void post(long id){page("게시물");job(()->request("stream/"+id,"GET",null),j->{card(j.optJSONObject("post"),content);EditText reply=input("댓글을 남겨 보세요",false);content.addView(reply);content.addView(button("댓글 등록",()->{if(signedIn()&&!reply.getText().toString().trim().isEmpty())job(()->request("posts/"+id+"/comments","POST",obj("body",reply.getText().toString())),x->post(id));}));comments(id,0);});}
+ private void comments(long id,int offset){job(()->request("posts/"+id+"/comments?offset="+offset,"GET",null),j->{JSONArray a=j.optJSONArray("comments");if(a!=null)for(int i=0;i<a.length();i++){JSONObject c=a.optJSONObject(i);content.addView(text(c.optString("author")+"\n"+c.optString("body"),15));}if(!j.isNull("next")){Button more=button("댓글 더 보기",()->{});more.setOnClickListener(v->{content.removeView(more);comments(id,j.optInt("next"));});content.addView(more);}});}
+ private void profile(String name){if(name.isEmpty()){login(false);return;}page(name);job(()->request("people/"+enc(name),"GET",null),j->{JSONObject p=j.optJSONObject("profile");if(p==null)return;content.addView(text(p.optString("username"),26));content.addView(text("게시물 "+p.optInt("posts")+"    팔로워 "+p.optInt("followers")+"    팔로잉 "+p.optInt("following"),14));content.addView(text(p.optString("bio"),16));if(!name.equals(prefs.getString("username","")))content.addView(button(p.optBoolean("subscribed")?"팔로잉 취소":"팔로우",()->{if(signedIn())job(()->request("subscriptions/"+enc(name),p.optBoolean("subscribed")?"DELETE":"POST",null),x->profile(name));}));loadPosts("stream?view=profile&user="+enc(name),0);});}
+ private void compose(){if(!signedIn())return;page("새 게시물");photo=null;publishNonce=UUID.randomUUID().toString();draftTitle=input("제목",false);draftBody=input("오늘의 이야기를 들려주세요",true);draftTitle.setText(prefs.getString("draft-title",""));draftBody.setText(prefs.getString("draft-body",""));content.addView(draftTitle);content.addView(draftBody);photoLabel=text("선택한 사진 없음",14);content.addView(photoLabel);content.addView(button("사진 선택",()->{Intent pick=new Intent(Intent.ACTION_GET_CONTENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);try{startActivityForResult(pick,100);}catch(ActivityNotFoundException e){toast("파일 선택 앱이 필요해요.");}}));TextView status=text("게시 시 접속 IP는 운영 목적으로 관리자에게 기록됩니다.",13);content.addView(status);Button publish=button("공유하기",()->{});publish.setOnClickListener(v->{String heading=draftTitle.getText().toString(),body=draftBody.getText().toString();if(body.trim().isEmpty()&&photo==null){toast("내용이나 사진을 추가해 주세요.");return;}prefs.edit().putString("draft-title",heading).putString("draft-body",body).apply();publish.setEnabled(false);status.setText("게시 중…");Uri selected=photo;int ticket=screen;io.execute(()->{try{JSONArray uploads=new JSONArray();if(selected!=null)uploads.put(upload(selected));JSONObject result=request("posts","POST",obj("title",heading,"body",body,"postType","social","nonce",publishNonce,"uploads",uploads));prefs.edit().remove("draft-title").remove("draft-body").apply();runOnUiThread(()->{if(ticket==screen)post(result.optLong("id"));});}catch(Exception e){runOnUiThread(()->{if(ticket==screen){status.setText(e.getMessage());publish.setEnabled(true);}});}});});content.addView(publish);}
+ private String upload(Uri uri)throws Exception{File tmp=File.createTempFile("upload",".tmp",getCacheDir());try{try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(tmp)){if(in==null)throw new IOException("사진을 열 수 없어요.");byte[] buffer=new byte[65536];int n;while((n=in.read(buffer))!=-1)out.write(buffer,0,n);}String mime=getContentResolver().getType(uri);if(mime==null||!mime.startsWith("image/"))throw new IOException("사진 파일을 선택해 주세요.");JSONObject created=request("uploads","POST",obj("filename","photo","mime",mime,"bytes",tmp.length()));String id=created.getString("id");int chunk=created.getInt("chunk_size");try(RandomAccessFile f=new RandomAccessFile(tmp,"r")){long offset=0;while(offset<f.length()){byte[] data=new byte[(int)Math.min(chunk,f.length()-offset)];f.readFully(data);request("uploads/"+id+"/parts/"+(offset/chunk),"PUT",data);offset+=data.length;}}request("uploads/"+id+"/complete","POST",obj());return id;}finally{tmp.delete();}}
+ @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==100&&result==RESULT_OK&&data!=null&&"새 게시물".equals(current)){photo=data.getData();photoLabel.setText("사진 선택됨 · 게시할 때 업로드합니다.");}}
+ private void ai(){if(!signedIn())return;page("MAGI AI");String[] names={"MAGI","MAGI LAB","OMNI RAG","CASPER","MELCHIOR","BALTHASAR"},ids={"neon","magi-lab","omni","casper","melchior","balthasar"};Spinner engines=new Spinner(this);engines.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,names));content.addView(engines);EditText question=input("무엇이 궁금한가요?",true);content.addView(question);TextView answer=text("입력 글자 수 제한 없음 · 모델 및 서버 한도 적용",16);answer.setTextIsSelectable(true);Button ask=button("질문하기",()->{});ask.setOnClickListener(v->{String q=question.getText().toString();if(q.trim().isEmpty())return;int selected=engines.getSelectedItemPosition();answer.setText(names[selected]+" — 답변을 만들고 있어요…");ask.setEnabled(false);int ticket=screen;io.execute(()->{try{JSONObject result=request("ai/ask","POST",obj("question",q,"engine",ids[selected],"web","AUTO"));runOnUiThread(()->{if(ticket==screen){answer.setText(result.optString("answer"));ask.setEnabled(true);}});}catch(Exception e){runOnUiThread(()->{if(ticket==screen){answer.setText(e.getMessage());ask.setEnabled(true);}});}});});content.addView(ask);content.addView(answer);content.addView(button("답변 복사",()->{((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("AI 답변",answer.getText()));toast("복사했어요.");}));}
+ @Override public void onBackPressed(){if(!"우리의 지금".equals(current)){feed("home","latest","");return;}new AlertDialog.Builder(this).setMessage("앱을 닫을까요?").setNegativeButton("취소",null).setPositiveButton("닫기",(d,w)->finish()).show();}
+ @Override protected void onDestroy(){screen++;io.shutdownNow();super.onDestroy();}
 }
