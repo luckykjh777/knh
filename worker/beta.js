@@ -31,7 +31,6 @@ export async function betaApi(c){
   if(m==='GET')return json({calls:await rows(db.prepare("SELECT * FROM knh_calls WHERE (caller=?1 OR callee=?1) AND state IN ('ringing','active') AND expires_at>?2 ORDER BY created_at DESC LIMIT 5").bind(u.username,now))});
   if(m==='POST'){
    const b=await readObject(r),peer=textValue(b.peer);if(peer===u.username||!await db.prepare("SELECT username FROM community_users WHERE username=? AND coalesce(role,'member')!='banned'").bind(peer).first())reject(400,'통화 상대를 확인해 주세요.');
-   if(!await db.prepare('SELECT 1 AS ok FROM knh_direct WHERE sender=?1 AND recipient=?2 UNION ALL SELECT 1 FROM knh_direct WHERE sender=?2 AND recipient=?1 LIMIT 1').bind(u.username,peer).first())reject(403,'DM을 주고받은 친구에게 전화할 수 있습니다.');
    // Insert only when neither party has another active invitation or call.
    const id=crypto.randomUUID();const result=await db.prepare("INSERT INTO knh_calls SELECT ?,?,?, 'ringing',?,? WHERE NOT EXISTS (SELECT 1 FROM knh_calls WHERE (caller IN (?2,?3) OR callee IN (?2,?3)) AND state IN ('ringing','active') AND expires_at>?4)").bind(id,u.username,peer,now,now+60000).run();if(!result.meta.changes)reject(409,'이미 통화 또는 연결 대기 중입니다.');
    await db.prepare('DELETE FROM knh_calls WHERE expires_at<?').bind(now-86400000).run();return json({id},201);
