@@ -1,14 +1,13 @@
-# Native Java migration — development branch
+# Java Android 5.0 BETA — 2026-12-24
 
-WebView activity removed from source and manifest. Server access is JSON API only.
+The launcher and all included screens are Java Android widgets. No WebView is included. The app uses the existing KNH JSON APIs, account system and data. Telephone UI and microphone permission are excluded.
 
-Implemented native screens: feed/search, login/register, photo post, likes/comments/profile/follow, DM, rooms/join/invite/member controls/messages, lounge, wiki/search/edit/history, admin login/announcement/rules/AI/ratings/questions/IP audit, rights request/reply, sanction notices/revoke/notify, three small games, themes, opening animation, native video player.
+## Included
+Mobile search header, story strip, compose card, latest/following/popular tabs, edge-to-edge media feed, avatar/byline, post actions and five-item bottom navigation follow the site's mobile arrangement. Original logo and the supplied brush font are bundled. Default font follows Android system sans-serif, not Windows Malgun Gothic.
 
-GUI uses site palette and rounded controls; the exact user-provided brush font is bundled and selectable. Default system font is Android sans-serif, not a bundled copy of Windows Malgun Gothic.
+Native login/signup, feed/search/sort/detail, media and multi-file publishing, stories/highlights, reels/blog/board/file posts, download picker, likes/comments/reposts/saves/collections/reporting, profiles and follow controls, DM/rooms/lounge, wiki, MAGI/OMNI AI engines with translation/summary and local history, administrator operations, sanction creation/notices and rights requests are included.
 
-Not complete: native WebRTC calls; full attachments/downloads; stories/highlights/reels creation; collections; full moderation/sanction creation; rights categories and status management; full AI multimedia/history/LaTeX/speech; RTS game port; full theme/override parity; automatic chat polling and pagination parity; real-device visual and functional QA.
+## Remaining differences
+This is an installable beta, not a completed pixel-identical or feature-identical port. Native LaTeX/code rendering, AI multimedia and voice, RTS games, complete theme/override parity, avatar editing, policy screens, automatic chat refresh and some moderation flows still need work. Device-specific font metrics, screen sizes, image galleries and dialogs can differ from the website. Old WebView login/history do not migrate automatically.
 
-Do not promote this development branch as a completed replacement for 3.0.
-
-## 2026-12-24 progress
-Added multi-file upload and SAF range downloads, story/highlight/reel/blog/board/file composition, collections/reposts/report/edit, profile biography edit, native video playback, sanction creation, announcement/lock settings, moderation deletion, request categories/statuses, and site-order bottom navigation. Telephone functionality and microphone permission are excluded. The 5.0 development APK is not a completed parity release and is not published on the site. Native LaTeX, AI multimedia/speech, RTS game, full auto-refresh, remaining profile/avatar and policy screens, complete appearance parity and device tests remain.
+Compilation, signing, package contents, no-WebView checks and backend smoke checks are performed for this release. Android installation and visual/functional testing on a real device are not yet performed. 3.0 remains available as an older hybrid build; 5.0 is separately labeled as Java BETA.

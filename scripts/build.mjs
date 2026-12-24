@@ -17,9 +17,12 @@ let katexCss=await readFile(join(root,'node_modules/katex/dist/katex.min.css'),'
 for(const match of [...katexCss.matchAll(/url\(fonts\/([^)]*)\)/g)]){const name=match[1],data=await readFile(join(root,'node_modules/katex/dist/fonts',name));const mime=name.endsWith('.woff2')?'font/woff2':name.endsWith('.woff')?'font/woff':'font/ttf';katexCss=katexCss.replaceAll('url(fonts/'+name+')','url(data:'+mime+';base64,'+data.toString('base64')+')');}
 const files={};
 files['/assets/knh-icon.svg']={body:await readFile(join(root,'ui/knh-icon.svg'),'utf8'),type:'image/svg+xml'};
-const apk=await readFile(join(root,'ui/downloads/KNH-Community-3.0.0-beta.apk'));
-files['/downloads/KNH-Community-3.0.0-beta.apk']={body:apk.toString('base64'),base64:true,type:'application/vnd.android.package-archive',download:'KNH-Community-3.0.0-beta.apk'};
-files['/downloads/KNH-Community-3.0.0-beta.apk.sha256']={body:createHash('sha256').update(apk).digest('hex')+'  KNH-Community-3.0.0-beta.apk\n',type:'text/plain; charset=utf-8'};
+for(const version of ['3.0.0','5.0.0']){
+ const name='KNH-Community-'+version+'-beta.apk';
+ const apk=await readFile(join(root,'ui/downloads/'+name));
+ files['/downloads/'+name]={body:apk.toString('base64'),base64:true,type:'application/vnd.android.package-archive',download:name};
+ files['/downloads/'+name+'.sha256']={body:createHash('sha256').update(apk).digest('hex')+'  '+name+'\n',type:'text/plain; charset=utf-8'};
+}
 const brush=await readFile(join(root,'ui/fonts/knh-brush.ttf'));
 files['/assets/fonts/knh-brush.ttf']={body:brush.toString('base64'),base64:true,type:'font/ttf'};
 for(const [name,source] of Object.entries(content)){
