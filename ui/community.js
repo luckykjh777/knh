@@ -1,5 +1,3 @@
-import {monitor,resetCheck} from './human.js';
-monitor();
 import {$,actions,api,closeModal,dateTime,empty,esc,forms,go,link,modal,person,refresh,requireLogin,rich,seg,signInCard,state,syncSession,toast,when} from "./core.js";
 import {fitImage} from "./publishing.js";
 import {loadCustomAppearance,savePreset} from "./appearance.js";
@@ -7,7 +5,7 @@ import {aiAdmin} from './ai.js';
 
 actions.login=()=>modal("로그인",`<form class="fields" data-form="login"><label>아이디 또는 Gmail<input name="identifier" autocomplete="username" required></label><label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label><div class="row"><button type="submit" class="accent">로그인</button><button type="button" data-action="register">회원가입</button></div></form>`);
 actions.register=()=>modal("회원가입",`<form class="fields" data-form="register"><label>아이디<input name="username" autocomplete="username" minlength="4" maxlength="20" required></label><label>Gmail 주소<input name="email" type="email" autocomplete="email" required></label><label>비밀번호<input name="password" type="password" autocomplete="new-password" minlength="6" maxlength="72" required></label><p>아이디는 한글·영문·숫자·밑줄 4~20자로 정해 주세요. Gmail 주소로 가입하면 라운지를 이용할 수 있어요.</p><button class="accent" type="submit">가입하기</button></form>`);
-for(const k of ["login","register"]){forms[k]=async(f,v)=>{const result=await api("auth/"+k,{method:"POST",data:Object.fromEntries(v)}).catch(e=>{resetCheck(f);throw e;});localStorage.setItem("knhUserToken",result.token);localStorage.setItem("knhNick",result.username);closeModal();await syncSession();await refresh();toast(result.username+"님, 반가워요.");};}
+for(const k of ["login","register"]){forms[k]=async(f,v)=>{const result=await api("auth/"+k,{method:"POST",data:Object.fromEntries(v)});localStorage.setItem("knhUserToken",result.token);localStorage.setItem("knhNick",result.username);closeModal();await syncSession();await refresh();toast(result.username+"님, 반가워요.");};}
 actions.account=()=>{if(!state.viewer)return actions.login();modal(state.viewer.username,`<div class="stack">${link("/profile/"+seg(state.viewer.username),"내 프로필")}<button data-action="edit-profile">프로필 편집</button><button data-action="logout">로그아웃</button></div>`);};
 actions.logout=async()=>{await api("auth/logout",{method:"POST"});if(state.adminToken)await api("admin/logout",{method:"POST"});state.adminToken="";localStorage.removeItem("knhUserToken");localStorage.removeItem("knhNick");await syncSession();await go("/");};
 actions["edit-profile"]=()=>{if(requireLogin())modal("프로필 편집",`<form class="fields" data-form="profile"><label>프로필 사진<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" name="photo"></label><label><span><input type="checkbox" name="remove"> 기본 사진 사용</span></label><label>자기소개<textarea name="bio">${esc(state.viewer.bio)}</textarea></label><button type="submit" class="accent">변경 저장</button></form>`);};
@@ -46,7 +44,7 @@ adminTabs.push(['lab','연결·운영 알림']);
 adminTabs.push(['ai','MAGI AI']);
 adminTabs.push(['rights','권리·신고 처리']);
 actions["admin-login"]=()=>modal("관리자 로그인",'<form class="fields" data-form="admin-login"><label>관리자 코드<input name="password" type="password" required autocomplete="off"></label><button class="accent" type="submit">입장</button></form>');
-forms["admin-login"]=async(f,v)=>{const r=await api("admin/login",{method:"POST",data:Object.fromEntries(v)}).catch(e=>{resetCheck(f);throw e;});state.adminToken=r.token;await syncSession();await go("/manage");};
+forms["admin-login"]=async(f,v)=>{const r=await api("admin/login",{method:"POST",data:Object.fromEntries(v)});state.adminToken=r.token;await syncSession();await go("/manage");};
 actions["admin-logout"]=async()=>{await api("admin/logout",{method:"POST"});state.adminToken="";await syncSession();await refresh();};
 function adminForm(d,rules){const s=d.settings;return `<section class="card pad stack"><h2>운영 현황</h2><p>회원 ${d.stats.members} · 게시물 ${d.stats.posts} · 댓글 ${d.stats.comments} · 대기 신고 ${d.stats.reports}</p>
   ${d.role==="admin"?`<form class="fields" data-form="controls"><label>전체 공지<textarea name="announcement">${esc(s.announcement)}</textarea></label><div class="tools"><label><span><input type="checkbox" name="posts_locked" ${s.posts_locked==="1"?"checked":""}> 게시물 잠금</span></label><label><span><input type="checkbox" name="comments_locked" ${s.comments_locked==="1"?"checked":""}> 댓글 잠금</span></label></div><label>고정할 게시물 번호<input name="pin" type="number" min="1" value="${esc(s.pinned_post_id)}"></label><button type="submit">운영 설정 저장</button></form>`:""}

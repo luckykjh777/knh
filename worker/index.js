@@ -21,39 +21,7 @@ const signedIn=async(r,db)=>await currentUser(r,db);
 async function ensureInteractions(db){await db.batch([db.prepare("CREATE TABLE IF NOT EXISTS community_post_likes (post_id INTEGER NOT NULL,username TEXT NOT NULL,created_at INTEGER NOT NULL,PRIMARY KEY(post_id,username))"),db.prepare("CREATE TABLE IF NOT EXISTS community_reposts (post_id INTEGER NOT NULL,username TEXT NOT NULL,created_at INTEGER NOT NULL,PRIMARY KEY(post_id,username))")])}
 async function ensureAdminAudit(db){await db.prepare("CREATE TABLE IF NOT EXISTS community_admin_audit (id INTEGER PRIMARY KEY AUTOINCREMENT,action TEXT NOT NULL,target TEXT NOT NULL,detail TEXT,created_at INTEGER NOT NULL)").run()}
 async function adminAudit(db,action,target,detail=""){await ensureAdminAudit(db);await db.prepare("INSERT INTO community_admin_audit (action,target,detail,created_at) VALUES (?,?,?,?)").bind(action,clean(target,80),clean(detail,240),Date.now()).run()}
-const turnHost='knh-community.luckykjh0428.workers.dev';
-async function verifyHuman(r,env,url){
- const path=url.pathname,action=({'/api/auth/login':'login','/api/auth/register':'register','/api/admin/login':'admin'})[path];
- const enabled=!!env.TURNSTILE_SITE_KEY&&!!env.TURNSTILE_SECRET;
- if(path==='/api/human-config')return json({enabled,key:enabled?env.TURNSTILE_SITE_KEY:''});
- if(r.method!=='POST'||(!action&&path!=='/api/human-approve'))return null;
- if(!enabled)return env.TURNSTILE_SITE_KEY||env.TURNSTILE_SECRET||path==='/api/human-approve'||url.hostname===turnHost?json({error:'인증 설정을 확인해 주세요.'},503):null;
- const b=await r.clone().json().catch(()=>null);
- const denied=()=>json({error:'사람 인증을 완료하거나 다시 시도해 주세요. 기존 앱은 최신 버전으로 업데이트하세요.'},403);
- if(!b)return denied();
- if(action&&typeof b.proof==='string'&&/^[a-f0-9]{64}$/.test(b.proof)){
-  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(b.proof));
-  const id=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
-  const ok=await env.DB.prepare('DELETE FROM knh_human WHERE id=? AND action=? AND expires>? RETURNING id').bind(id,action,Date.now()).first();
-  return ok?null:denied();
- }
- const challenge=b['cf-turnstile-response'],expected=action||b.action;
- if(!['login','register','admin'].includes(expected)||typeof challenge!=='string'||!challenge||challenge.length>2048)return denied();
- const form=new URLSearchParams({secret:env.TURNSTILE_SECRET,response:challenge});const ip=r.headers.get('CF-Connecting-IP');if(ip)form.set('remoteip',ip);
- let result;try{const check=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:form,redirect:'error',signal:AbortSignal.timeout(12000)});if(!check.ok)throw Error();result=await check.json();}catch{return json({error:'인증 서버 연결이 지연됩니다. 다시 시도해 주세요.'},503);}
- if(result.success!==true||result.hostname!==turnHost||result.action!==expected)return denied();
- if(!action){
-  if(typeof b.id!=='string'||!/^[0-9a-f]{64}$/.test(b.id)||result.cdata!==b.id)return denied();
-  await env.DB.batch([env.DB.prepare('DELETE FROM knh_human WHERE expires<=?').bind(Date.now()),env.DB.prepare('INSERT OR REPLACE INTO knh_human(id,action,expires) VALUES(?,?,?)').bind(b.id,expected,Date.now()+180000)]);
-  return json({ok:true});
- }
- return null;
-}
-
-
 export default {async fetch(r,env){
- const address=new URL(r.url);
- if(address.protocol==='http:'&&address.hostname===turnHost){address.protocol='https:';return Response.redirect(address.href,308);}
  const response=await handle(r,env);
  const headers=new Headers(response.headers);
  headers.set('Strict-Transport-Security','max-age=31536000');
@@ -63,20 +31,15 @@ export default {async fetch(r,env){
 }};
 async function handle(r,env){
   const url=new URL(r.url),p=url.pathname;
-  if(p==='/verify-app'){
-   const script=Object.keys(clientFiles).find(v=>v.endsWith('/human.js'));
-   return new Response('<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>KNH 사람 인증</title><body style="background:#080914;color:#f1efff;font:16px system-ui;margin:10vh auto;max-width:420px;padding:20px"><h1>KNH · 사람 인증</h1><p>직접 시작한 앱 로그인·가입 요청만 확인하세요.</p><div id="check"></div><script type="module" src="'+script+'"></script></body></html>',{headers:{'content-type':'text/html;charset=UTF-8','cache-control':'no-store','referrer-policy':'no-referrer','Content-Security-Policy':"default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'unsafe-inline'; connect-src 'self' https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'none'"}});
-  }
   if(p==="/assets/knh-logo.png") return new Response(KNH_LOGO_BYTES,{headers:{"content-type":"image/png","cache-control":"public, max-age=31536000, immutable"}});
   if(p.startsWith("/games/")&&clientFiles[p])return new Response(clientFiles[p].body,{headers:{"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'"}});
   const asset=isCommunityPage(p)?clientFiles["/"]:clientFiles[p];
-  if(asset && (r.method==="GET" || r.method==="HEAD")) return new Response(r.method==="HEAD"?null:asset.base64?Uint8Array.from(atob(asset.body),c=>c.charCodeAt(0)):asset.body,{headers:{"Content-Type":asset.type,...(asset.download?{"Content-Disposition":`attachment; filename="${asset.download}"`}:{}),"Cache-Control":"no-cache","Referrer-Policy":"strict-origin-when-cross-origin","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"}});
+  if(asset && (r.method==="GET" || r.method==="HEAD")) return new Response(r.method==="HEAD"?null:asset.base64?Uint8Array.from(atob(asset.body),c=>c.charCodeAt(0)):asset.body,{headers:{"Content-Type":asset.type,...(asset.download?{"Content-Disposition":`attachment; filename="${asset.download}"`}:{}),"Cache-Control":"no-cache","Referrer-Policy":"strict-origin-when-cross-origin","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"}});
 
   if(!p.startsWith("/api/")) return new Response("Not found",{status:404});
   const db=env.DB;
   let userPromise,adminPromise;
 try{
-  const human=await verifyHuman(r,env,url);if(human)return human;
   const rightsResult=await rights({request:r,url,db,viewer:()=>userPromise??=currentUser(r,db),admin:()=>adminPromise??=adminOnly(r,db)});
   if(rightsResult)return rightsResult;
   const sanctionResult=await sanctions({request:r,url,db,viewer:()=>userPromise??=currentUser(r,db),admin:()=>adminPromise??=adminOnly(r,db)});

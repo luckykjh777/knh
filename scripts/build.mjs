@@ -4,7 +4,7 @@ import {fileURLToPath} from "node:url";
 import {join} from "node:path";
 const root=fileURLToPath(new URL("../",import.meta.url)), dist=join(root,"dist");
 const server=["index.js","social-api.js","api-util.js","media.js","uploads.js","rooms.js","ai.js","omni.js","omni-data.js","beta.js","sanctions.js","rights.js"];
-const client=["human.js","index.html","community.css","social.css","beta.css","beta.js","calls.js","app.js","core.js","community.js","inbox.js","publishing.js","hybrid.js","transfers.js","pages.js","appearance.js","rooms.js","ai.js","math-bundle.js","terms-content.js","sanctions.js","rights.js"];
+const client=["index.html","community.css","social.css","beta.css","beta.js","calls.js","app.js","core.js","community.js","inbox.js","publishing.js","hybrid.js","transfers.js","pages.js","appearance.js","rooms.js","ai.js","math-bundle.js","terms-content.js","sanctions.js","rights.js"];
 await mkdir(join(dist,"server"),{recursive:true});await mkdir(join(dist,".openai"),{recursive:true});
 await Promise.all(server.map(name=>copyFile(join(root,"worker",name),join(dist,"server",name))));
 await copyFile(join(root,".openai","hosting.json"),join(dist,".openai","hosting.json"));
