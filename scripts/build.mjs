@@ -4,7 +4,7 @@ import {fileURLToPath} from "node:url";
 import {join} from "node:path";
 const root=fileURLToPath(new URL("../",import.meta.url)), dist=join(root,"dist");
 const server=["index.js","social-api.js","api-util.js","media.js","uploads.js","rooms.js","ai.js","omni.js","omni-data.js","beta.js","sanctions.js","rights.js"];
-const client=["index.html","community.css","social.css","beta.css","beta.js","calls.js","app.js","core.js","community.js","inbox.js","publishing.js","hybrid.js","transfers.js","pages.js","appearance.js","rooms.js","ai.js","math-bundle.js","terms-content.js","sanctions.js","rights.js"];
+const client=["human.js","index.html","community.css","social.css","beta.css","beta.js","calls.js","app.js","core.js","community.js","inbox.js","publishing.js","hybrid.js","transfers.js","pages.js","appearance.js","rooms.js","ai.js","math-bundle.js","terms-content.js","sanctions.js","rights.js"];
 await mkdir(join(dist,"server"),{recursive:true});await mkdir(join(dist,".openai"),{recursive:true});
 await Promise.all(server.map(name=>copyFile(join(root,"worker",name),join(dist,"server",name))));
 await copyFile(join(root,".openai","hosting.json"),join(dist,".openai","hosting.json"));
@@ -17,8 +17,8 @@ let katexCss=await readFile(join(root,'node_modules/katex/dist/katex.min.css'),'
 for(const match of [...katexCss.matchAll(/url\(fonts\/([^)]*)\)/g)]){const name=match[1],data=await readFile(join(root,'node_modules/katex/dist/fonts',name));const mime=name.endsWith('.woff2')?'font/woff2':name.endsWith('.woff')?'font/woff':'font/ttf';katexCss=katexCss.replaceAll('url(fonts/'+name+')','url(data:'+mime+';base64,'+data.toString('base64')+')');}
 const files={};
 files['/assets/knh-icon.svg']={body:await readFile(join(root,'ui/knh-icon.svg'),'utf8'),type:'image/svg+xml'};
-for(const version of ['3.0.0','5.0.0','6.0.0','6.0.0-indev.2']){
- const name=version.endsWith('indev.2')?'KNH-Community-6.0.0-indev.2.apk':'KNH-Community-'+version+(version==='6.0.0'?'-indev.apk':'-beta.apk');
+for(const version of ['3.0.0-beta','5.0.0-beta','6.0.0-indev','6.0.0-indev.2','6.0.0-beta','0.0.0-indev']){
+ const name='KNH-Community-'+version+'.apk';
  const apk=await readFile(join(root,'ui/downloads/'+name));
  files['/downloads/'+name]={body:apk.toString('base64'),base64:true,type:'application/vnd.android.package-archive',download:name};
  files['/downloads/'+name+'.sha256']={body:createHash('sha256').update(apk).digest('hex')+'  '+name+'\n',type:'text/plain; charset=utf-8'};
