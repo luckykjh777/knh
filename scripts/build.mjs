@@ -17,8 +17,8 @@ let katexCss=await readFile(join(root,'node_modules/katex/dist/katex.min.css'),'
 for(const match of [...katexCss.matchAll(/url\(fonts\/([^)]*)\)/g)]){const name=match[1],data=await readFile(join(root,'node_modules/katex/dist/fonts',name));const mime=name.endsWith('.woff2')?'font/woff2':name.endsWith('.woff')?'font/woff':'font/ttf';katexCss=katexCss.replaceAll('url(fonts/'+name+')','url(data:'+mime+';base64,'+data.toString('base64')+')');}
 const files={};
 files['/assets/knh-icon.svg']={body:await readFile(join(root,'ui/knh-icon.svg'),'utf8'),type:'image/svg+xml'};
-for(const version of ['3.0.0','5.0.0','6.0.0']){
- const name='KNH-Community-'+version+(version==='6.0.0'?'-indev.apk':'-beta.apk');
+for(const version of ['3.0.0','5.0.0','6.0.0','6.0.0-indev.2']){
+ const name=version.endsWith('indev.2')?'KNH-Community-6.0.0-indev.2.apk':'KNH-Community-'+version+(version==='6.0.0'?'-indev.apk':'-beta.apk');
  const apk=await readFile(join(root,'ui/downloads/'+name));
  files['/downloads/'+name]={body:apk.toString('base64'),base64:true,type:'application/vnd.android.package-archive',download:name};
  files['/downloads/'+name+'.sha256']={body:createHash('sha256').update(apk).digest('hex')+'  '+name+'\n',type:'text/plain; charset=utf-8'};

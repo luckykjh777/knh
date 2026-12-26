@@ -19,10 +19,10 @@ actions['specialist-test']=async b=>{const out=$('#aiTestResult');out.textConten
 let lastAnswer='',recognizer=null;
 function mathText(text){const re=/(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|(?<!\$)\$[^\n$]+?\$(?!\$))/g;let out='',last=0;for(const m of text.matchAll(re)){out+=esc(text.slice(last,m.index));const value=m[0],display=value.startsWith('$$')||value.startsWith('\\['),formula=value.slice(value.startsWith('\\')||display?2:1,value.startsWith('\\')||display?-2:-1);try{out+=katex.renderToString(formula,{displayMode:display,throwOnError:false,trust:false,strict:'ignore',maxExpand:100});}catch{out+=esc(value);}last=m.index+value.length;}return out+esc(text.slice(last));}
 async function timedAsk(element,name,data){
- const start=performance.now(),elapsed=()=>((performance.now()-start)/1000).toFixed(1);
+ const start=performance.now(),elapsed=()=>Math.floor((performance.now()-start)/1000);
  const phases=['생각 중','곱씹는 중','답변을 구성하는 중','다듬는 중','답변을 기다리는 중'];
- const tick=()=>{element.textContent=name+' · '+phases[Math.min(4,Math.floor(Number(elapsed())/6))]+' · '+elapsed()+' sec (예상 단계)'};
- tick();const timer=setInterval(tick,500);
+ const tick=()=>{element.textContent=name+' · '+phases[Math.min(4,Math.floor(Number(elapsed())/6))]+'.'.repeat(1+Math.floor((performance.now()-start)/333)%3)+'  '+elapsed()+' sec (예상 단계)'};
+ tick();const timer=setInterval(tick,333);
  try{const result=await api('ai/ask',{method:'POST',data});clearInterval(timer);element.textContent=name+' · 마무리 하는 중 · '+elapsed()+' sec';await new Promise(resolve=>setTimeout(resolve,180));return {...result,elapsed:elapsed()};}finally{clearInterval(timer);}
 }
 function showLong(out,r,payload,name){

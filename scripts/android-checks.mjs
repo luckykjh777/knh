@@ -7,12 +7,12 @@ assert.ok(!source.includes('Intent.ACTION_VIEW'),'App navigation must stay nativ
 assert.ok(!/new\s+WebView|android\.webkit|addJavascriptInterface/.test(source),'No browser engine');
 const manifest=readFileSync('android/app/src/main/AndroidManifest.xml','utf8');
 assert.match(manifest,/MainActivity" android:exported="true"/);
-assert.match(manifest,/versionCode="10"/);
-assert.match(manifest,/versionName="6.0.0-indev"/);
+assert.match(manifest,/versionCode="11"/);
+assert.match(manifest,/versionName="6.0.0-indev.2"/);
 assert.ok(!/FullServiceActivity|RECORD_AUDIO/.test(manifest));
 assert.match(manifest,/usesCleartextTraffic="false"/);
 const t='.tools/android/',jdk=t+'jdk/'+readdirSync(t+'jdk').find(n=>n.startsWith('jdk'));
-const current='android/releases/KNH-Community-6.0.0-indev.apk';
+const current='android/releases/KNH-Community-6.0.0-indev.2.apk';
 const certs=['android/releases/KNH-Community-3.0.0-beta.apk',current].map(apk=>{
  const r=spawnSync(jdk+'/bin/java.exe',['-jar',t+'build-tools/android-15/lib/apksigner.jar','verify','--print-certs',apk],{encoding:'utf8'});
  assert.equal(r.status,0,r.stderr);return r.stdout.match(/certificate SHA-256 digest: (\S+)/)[1];
@@ -24,5 +24,5 @@ assert.ok(!/\.(?:html|js)$|\.p12$|key-password/m.test(listing.stdout),'No bundle
 const dex=readFileSync('android/build/dex/classes.dex').toString('latin1');
 assert.ok(!dex.includes('Landroid/webkit/WebView;'),'No WebView class in compiled APK');
 assert.ok(dex.includes('Lorg/knhcommunity/app/MainActivity;'));
-assert.equal(Buffer.compare(readFileSync(current),readFileSync('ui/downloads/KNH-Community-6.0.0-indev.apk')),0);
+assert.equal(Buffer.compare(readFileSync(current),readFileSync('ui/downloads/KNH-Community-6.0.0-indev.2.apk')),0);
 console.log('Native package, bundled font, HTTPS, no WebView/microphone, download copy and update signature verified. Device tests not performed.');
