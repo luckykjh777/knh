@@ -1,13 +1,7 @@
-# Java Android 5.0 BETA — 2026-12-24
+# Java 6.0 indev
 
-The launcher and all included screens are Java Android widgets. No WebView is included. The app uses the existing KNH JSON APIs, account system and data. Telephone UI and microphone permission are excluded.
+5.0에 프로필 사진 변경, 회원 검색과 팔로워 목록, 하이라이트, DM·채팅방 새로고침과 이전 대화, 알림 읽음 처리, 67종 강조색, 약관·개인정보처리방침·업데이트·개발자 안내를 추가했습니다. 문서는 빌드 시점의 사본입니다.
 
-## Included
-Mobile search header, story strip, compose card, latest/following/popular tabs, edge-to-edge media feed, avatar/byline, post actions and five-item bottom navigation follow the site's mobile arrangement. Original logo and the supplied brush font are bundled. Default font follows Android system sans-serif, not Windows Malgun Gothic.
+AI 화면에서 MAGI-ADVANCED, 음성 서비스, 이미지·오디오·영상 입력, 코드 복사, 이어 쓰기, 예상 진행 문구와 경과 시간을 지원합니다. AI 응답 검사는 모의 응답을 사용합니다.
 
-Native login/signup, feed/search/sort/detail, media and multi-file publishing, stories/highlights, reels/blog/board/file posts, download picker, likes/comments/reposts/saves/collections/reporting, profiles and follow controls, DM/rooms/lounge, wiki, MAGI/OMNI AI engines with translation/summary and local history, administrator operations, sanction creation/notices and rights requests are included.
-
-## Remaining differences
-This is an installable beta, not a completed pixel-identical or feature-identical port. Native LaTeX/code rendering, AI multimedia and voice, RTS games, complete theme/override parity, avatar editing, policy screens, automatic chat refresh and some moderation flows still need work. Device-specific font metrics, screen sizes, image galleries and dialogs can differ from the website. Old WebView login/history do not migrate automatically.
-
-Compilation, signing, package contents, no-WebView checks and backend smoke checks are performed for this release. Android installation and visual/functional testing on a real device are not yet performed. 3.0 remains available as an older hybrid build; 5.0 is separately labeled as Java BETA.
+웹과 차이가 남는 부분은 기본 시스템 글꼴, 일부 테마와 메뉴·관리 화면, 수식 렌더링, RTS 게임, 사진 갤러리와 일부 실시간 동기화입니다. 실기기 설치와 화면 대조는 아직 수행하지 않았습니다.

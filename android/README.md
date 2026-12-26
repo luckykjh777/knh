@@ -1,12 +1,9 @@
-# KNH Community Android 5.0 BETA
+# KNH Community 6.0.0 indev
 
-Android 8.0 이상에서 사용하는 Java 앱입니다. 웹 화면을 불러오는 WebView 없이 기존 서버 API와 계정을 사용합니다. 전화 기능은 포함하지 않습니다.
+Android 8.0 이상용 Java 개발판입니다. 기존 계정과 HTTPS API를 사용합니다. WebView와 전화 기능은 포함하지 않습니다.
 
-사이트의 모바일 검색창, 스토리, 글쓰기 카드, 피드 선택, 게시물 버튼과 하단 메뉴에 맞춰 배치를 수정했습니다. 기존 로고와 제공받은 붓글 글꼴을 포함하며 설정에서 붓글을 선택할 수 있습니다. 기본 글꼴은 Android 시스템 글꼴입니다.
+MAGI-ADVANCED는 Gemini 기반 코딩 베타입니다. LangChain과 LangGraph를 사용해 소스 심볼, 질문 DB, 선택한 Wikipedia·arXiv 검색과 OMNI 검색을 결합합니다. 코드를 실행하거나 저장소에 직접 접근하지 않습니다. 생성 한도에서 한 번 자동으로 이어 쓰며, 추가 요청이 실패하면 기존 답변을 유지합니다. 단계 문구는 시간 기반 안내입니다. 멀티모달 첨부는 파일당 4MB까지 지원합니다.
 
-현재 포함된 화면과 남은 차이는 [NATIVE-MIGRATION.md](NATIVE-MIGRATION.md)에 기록합니다. 모든 화면과 기능이 완전히 동일한 완성본은 아닙니다. 실제 Android 기기 설치와 화면 비교는 아직 수행하지 않았습니다.
+빌드에는 JDK 17 및 Android SDK 35가 필요합니다. Windows에서 node android/build.mjs를 실행합니다. 서명키는 .tools/android/signing에 별도로 보관합니다. 결과는 android/releases/KNH-Community-6.0.0-indev.apk입니다. 이전 버전과 같은 서명키를 사용할 때만 업데이트 설치가 가능합니다.
 
-## 빌드
-JDK 17, Android Platform 35, Build Tools 35.0.0을 준비하고 node android/build.mjs를 실행합니다. 현재 환경은 .tools/android의 도구를 사용합니다. 결과는 android/releases/KNH-Community-5.0.0-beta.apk입니다. 검사: node scripts/android-checks.mjs.
-
-서명키와 비밀번호는 .tools/android/signing에 보관되며 공개 저장소에는 포함하지 않습니다. 3.0과 같은 서명을 사용하지만 웹 로그인·기록은 새 Java 저장소에 자동 이전되지 않습니다.
+검사에는 node scripts/android-checks.mjs 및 사이트 빌드 후 node scripts/advanced-checks.mjs를 사용합니다. 서명 비교를 위해 이전 3.0 APK가 android/releases에 필요합니다.
